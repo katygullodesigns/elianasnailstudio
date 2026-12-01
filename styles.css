@@ -1559,3 +1559,35 @@ footer a:hover {
     font-size: 18px;
   }
 }
+
+/* Calendar visibility and layout */
+#bookingCalendarSection {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+#calendarContainer {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+#calendarContainer .flatpickr-calendar.inline {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 15px auto !important;
+  position: relative !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Hide the text input but keep Flatpickr attached to it */
+#appointmentDate {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
