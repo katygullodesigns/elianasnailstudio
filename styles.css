@@ -1198,3 +1198,74 @@ footer a:hover {
     font-size: 18px;
   }
 }
+
+/* =========================
+   BOOKING IMAGE + BUTTON
+========================= */
+
+.booking-cta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 60px;
+  width: 90%;
+  max-width: 1000px;
+  margin: 100px auto;
+}
+
+.working-img {
+  width: 30%;
+  max-width: 280px;
+  height: auto;
+  border-radius: 15px;
+  object-fit: cover;
+}
+
+.book-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 320px;
+  min-height: 100px;
+  padding: 25px 45px;
+  border: 2px solid #f2a3b4;
+  border-radius: 15px;
+  background: #d78b9c;
+  color: #000;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 32px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: 0.3s ease;
+}
+
+.book-button:hover {
+  background: #f0b2b2;
+  color: #000;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(215, 139, 156, 0.35);
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+  .booking-cta {
+    flex-direction: column;
+    gap: 25px;
+    margin: 60px auto;
+  }
+
+  .working-img {
+    width: 65%;
+    max-width: 220px;
+  }
+
+  .book-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 80px;
+    padding: 20px;
+    font-size: 28px;
+  }
+}
