@@ -1,774 +1,330 @@
-
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self' https:;
-    script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net;
-    connect-src 'self' https://*.supabase.co https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://www.gstatic.com;
-    style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
-    font-src 'self' https://fonts.gstatic.com;
-    img-src 'self' data: https:;
-  ">
+<meta http-equiv="Content-Security-Policy" content="
+ default-src 'self' https:;
+ script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net;
+ connect-src 'self' https://*.supabase.co https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://www.gstatic.com;
+ style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
+ font-src 'self' https://fonts.gstatic.com;
+ img-src 'self' data: https:;
+">
 
   <title>Eliana's Nail Studio</title>
 
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
-  <!-- Flatpickr calendar -->
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
-  >
-
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-
   <link
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Pinyon+Script&display=swap"
     rel="stylesheet"
   >
 
-  <!-- AVAILABLE DATES POPUP STYLES -->
-  <style>
-    #availabilityPopup {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: rgba(0, 0, 0, 0.65);
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      overflow-y: auto;
-      box-sizing: border-box;
-    }
-
-    #availabilityPopup.is-open {
-      display: flex;
-    }
-
-    body.lock-scroll {
-      overflow: hidden;
-    }
-
-    #availabilityPopup .availability-popup-box {
-      position: relative;
-      background: #fff;
-      color: #222;
-      width: 100%;
-      max-width: 850px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 35px 28px;
-      border-radius: 14px;
-      box-sizing: border-box;
-    }
-
-    #availabilityPopup .popup-close {
-      position: absolute;
-      top: 10px;
-      right: 14px;
-      border: none;
-      background: transparent;
-      font-size: 32px;
-      cursor: pointer;
-      color: #333;
-    }
-
-    #availabilityPopup h2 {
-      margin-top: 0;
-      text-align: center;
-    }
-
-    #availabilityPopup > .availability-popup-box > p {
-      text-align: center;
-      margin-bottom: 25px;
-    }
-
-    #availabilityPopup .availability-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 25px;
-      align-items: start;
-    }
-
-    #availabilityPopup .calendar-section,
-    #availabilityPopup .times-section {
-      min-width: 0;
-    }
-
-    #availabilityPopup .calendar-section h3,
-    #availabilityPopup .times-section h3 {
-      margin-top: 0;
-      text-align: center;
-    }
-
-    #availabilityPopup #calendarContainer {
-      width: 100%;
-    }
-
-    #availabilityPopup #appointmentDate {
-      width: 100%;
-      box-sizing: border-box;
-      margin-bottom: 10px;
-      padding: 10px;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-    }
-
-    #availabilityPopup .flatpickr-calendar.inline {
-      width: 100%;
-      max-width: 100%;
-      box-shadow: none;
-      margin: 10px auto;
-    }
-
-    #availabilityPopup .flatpickr-innerContainer,
-    #availabilityPopup .flatpickr-rContainer,
-    #availabilityPopup .flatpickr-days,
-    #availabilityPopup .dayContainer {
-      width: 100%;
-      max-width: 100%;
-    }
-
-    #availabilityPopup .flatpickr-day {
-      max-width: 14.2857%;
-      border-radius: 7px;
-    }
-
-    #availabilityPopup .flatpickr-day.selected {
-      background: #1c2748 !important;
-      border-color: #1c2748 !important;
-      color: #fff !important;
-    }
-
-    #availabilityPopup .flatpickr-day.flatpickr-disabled {
-      color: #ccc !important;
-      background: transparent !important;
-      cursor: not-allowed;
-    }
-
-    /* Timeslot buttons */
-    #availabilityPopup #timeSlots {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    #availabilityPopup .time-slot {
-      width: 100%;
-      padding: 12px 8px;
-      border: 1px solid #1c2748;
-      border-radius: 7px;
-      background: #fff;
-      color: #1c2748;
-      cursor: pointer;
-      font-size: 14px;
-      transition: 0.2s;
-    }
-
-    #availabilityPopup .time-slot:hover:not(:disabled),
-    #availabilityPopup .time-slot.selected {
-      background: #1c2748;
-      color: #fff;
-    }
-
-    #availabilityPopup .time-slot:disabled,
-    #availabilityPopup .time-slot.booked {
-      background: #f1f1f1;
-      color: #aaa;
-      border-color: #ddd;
-      cursor: not-allowed;
-    }
-
-    #availabilityPopup .times-placeholder {
-      grid-column: 1 / -1;
-      text-align: center;
-      color: #777;
-    }
-
-    #selectedAppointmentSummary {
-      margin-top: 20px;
-      padding: 12px;
-      background: #f5f5f7;
-      border-radius: 7px;
-      font-weight: 600;
-      text-align: center;
-    }
-
-    #availabilityPopup #confirmDateTimeButton {
-      display: block;
-      width: 100%;
-      margin-top: 15px;
-      padding: 14px;
-      border: none;
-      border-radius: 7px;
-      background: #1c2748;
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    #availabilityPopup #confirmDateTimeButton:hover {
-      background: #303d63;
-    }
-
-    @media (max-width: 650px) {
-      #availabilityPopup {
-        padding: 10px;
-        align-items: flex-start;
-      }
-
-      #availabilityPopup .availability-popup-box {
-        margin: 10px 0;
-        padding: 30px 16px 20px;
-        max-height: none;
-      }
-
-      #availabilityPopup .availability-layout {
-        grid-template-columns: 1fr;
-        gap: 25px;
-      }
-
-      #availabilityPopup #timeSlots {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  
 </head>
 
 <body class="home-page">
 
   <div class="background"></div>
 
-  <!-- =====================================
-       HEADER
-  ====================================== -->
+  <!-- HEADER -->
 
   <header>
-    <div class="logo-container">
-      <img
-        src="images/Elianalogo.svg"
-        alt="Eliana Logo"
-        id="logohead"
-      >
 
-      <img
-        src="images/sparkle.svg"
-        alt="Sparkle"
-        id="logohead2"
-      >
-    </div>
+<div class="logo-container">
+  <img src="images/Elianalogo.svg" alt="Eliana Logo" id="logohead">
+  <img src="images/sparkle.svg" alt="Sparkle" id="logohead2">
+</div>
 
-    <button
-      type="button"
-      class="mobile-menu-btn"
-      onclick="toggleMenu()"
-      aria-label="Toggle navigation"
-      aria-expanded="false"
-    >
-      ☰
-    </button>
+<button class="mobile-menu-btn" onclick="toggleMenu()">☰</button>
 
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="services.html">Services</a>
-      <a href="portfolio.html">Portfolio</a>
-      <a href="login.html" class="mobile-login">Login</a>
-    </nav>
+<nav>
+  <a href="index.html">Home</a>
+  <a href="services.html">Services</a>
+  <a href="portfolio.html">Portfolio</a>
+  <a href="login.html" class="mobile-login">Login</a>
+</nav>
 
-    <a href="login.html" class="login-btn">Login</a>
+<a href="login.html" class="login-btn">Login</a>
 
-    <a href="#intro-bio" class="scroll-arrow" id="scrollArrow">↓</a>
+<a href="#intro-bio" class="scroll-arrow" id="scrollArrow">↓</a>
+
   </header>
 
-
-  <!-- =====================================
-       ABOUT ME
-  ====================================== -->
+  <!-- ABOUT -->
 
   <section id="intro-bio" class="intro-bio">
 
-    <h2>About Me</h2>
+<h2>About Me</h2>
 
-    <div class="bio-layout">
+<div class="bio-layout">
 
-      <div class="box">
-        <img
-          src="images/eliana.JPG"
-          alt="Picture of Eliana"
-        >
-      </div>
+  <div class="box">
+    <img src="images/eliana.JPG" alt="Picture of Eliana">
+  </div>
 
-      <p>
-        Hi! My name is Eliana Navejas, I'm located in downtown Kenosha and
-        I graduated from Gateway of Racine Nail School. I have been doing nails
-        for the past 2 years. I have a diverse portfolio, ranging from new trendy
-        and advanced designs to simplistic and classic designs. I offer manicures
-        and pedicures along with nail extensions, using builder gel and acrylic
-        extensions. I am so extremely grateful to be able to provide confidence
-        through the beauty of your nails. Always appreciating the support and love
-        from clients like you!
-      </p>
+  <p>
+    Hi! My name is Eliana Navejas, I'm located in the downtown Kenosha and
+    I graduated from Gateway of Racine Nail School. I have been doing nails
+    for the past 2 years. I have a diverse portfolio, ranging from new trendy
+    and advanced designs to simplistic and classic designs. I offer manicures
+    and pedicures along with nail extentions, using builder gel and acrylic
+    extentions. I am so extremely grateful to be able to provide confidence
+    through the beauty of your nails. Always appreciating the support and love
+    from clients like you!
+  </p>
 
-    </div>
+</div>
+
   </section>
 
-
-  <!-- =====================================
-       PORTFOLIO
-  ====================================== -->
+  <!-- PORTFOLIO -->
 
   <section id="portfolio" class="portfolio">
+<h2>
+  Portfolio
+  <a href="portfolio.html" class="portfolio-arrow">→</a>
+</h2>
 
-    <h2>
-      Portfolio
-      <a href="portfolio.html" class="portfolio-arrow">→</a>
-    </h2>
+<div class="grid-in">
 
-    <div class="grid-in">
+  <div class="box">
+    <img src="images/nail1.png" alt="Nail design 1">
+  </div>
 
-      <div class="box">
-        <img src="images/nail1.png" alt="Nail design 1">
-      </div>
+  <div class="box">
+    <img src="images/nail2.png" alt="Nail design 2">
+  </div>
 
-      <div class="box">
-        <img src="images/nail2.png" alt="Nail design 2">
-      </div>
+  <div class="box">
+    <img src="images/nail3.png" alt="Nail design 3">
+  </div>
 
-      <div class="box">
-        <img src="images/nail3.png" alt="Nail design 3">
-      </div>
+  <div class="box">
+    <img src="images/nail4.png" alt="Nail design 4">
+  </div>
 
-      <div class="box">
-        <img src="images/nail4.png" alt="Nail design 4">
-      </div>
-
-    </div>
+</div>
   </section>
 
-
-  <!-- =====================================
-       BOOKING SECTION
-  ====================================== -->
+  <!-- BOOKING -->
 
   <section id="book" class="booking">
+<div class="booking-layout">
 
-    <div class="booking-layout">
-
-      <!-- WORK IMAGE -->
-
-      <div class="work">
-        <img
-          src="images/elianawork.svg"
-          alt="Eliana"
-        >
-      </div>
+  <!-- WORK IMAGE -->
+  <div class="work">
+    <img src="images/elianawork.svg" alt="Eliana">
+  </div>
 
 
-      <!-- BOOKING FORM -->
+  <!-- BOOKING FORM -->
+  <div class="booking-form">
+    <h2>Book</h2>
+    <input
+      type="text"
+      id="clientName"
+      placeholder="Name">
+    <input
+      type="tel"
+      id="clientPhone"
+      placeholder="Phone">
+    <input
+      type="text"
+      id="appointmentDate"
+      placeholder="Select Date">
 
-      <div class="booking-form">
-
-        <h2>Book an Appointment</h2>
-
-
-        <!-- CUSTOMER NAME -->
-
-        <label for="clientName">Name</label>
-
-        <input
-          type="text"
-          id="clientName"
-          name="clientName"
-          placeholder="Your name"
-          autocomplete="name"
-          required
-        >
+    <div id="timeSlots" class="time-slots"></div>
 
 
-        <!-- CUSTOMER PHONE -->
-
-        <label for="clientPhone">Phone Number</label>
-
-        <input
-          type="tel"
-          id="clientPhone"
-          name="clientPhone"
-          placeholder="Your phone number"
-          autocomplete="tel"
-          required
-        >
+    <!-- MAIN SERVICE -->
+    <select id="serviceSelect">
+      <option value="">Service</option>
+      <option value="Manicure">Manicure</option>
+      <option value="Pedicure">Pedicure</option>
+    </select>
 
 
-        <!-- MAIN SERVICE -->
-
-        <label for="serviceSelect">Service</label>
-
-        <select id="serviceSelect" name="service" required>
-          <option value="">Select Service</option>
-          <option value="Manicure">Manicure</option>
-          <option value="Pedicure">Pedicure</option>
-        </select>
+    <!-- MAIN POLISH -->
+    <select id="polishSelect">
+      <option value="">Polish</option>
+      <option value="Gel">Gel</option>
+      <option value="Acrylic">Acrylic</option>
+    </select>
 
 
-        <!-- MAIN POLISH -->
-
-        <label for="polishSelect">Polish Type</label>
-
-        <select id="polishSelect" name="polish" required>
-          <option value="">Select Polish</option>
-          <option value="Gel">Gel</option>
-          <option value="Acrylic">Acrylic</option>
-        </select>
+    <!-- MAIN DESIGN -->
+    <select id="designSelect">
+      <option value="">Design</option>
+      <option value="Basic">Basic</option>
+      <option value="Minimal Design">Minimal Design</option>
+      <option value="Max Design">Max Design</option>
+    </select>
 
 
-        <!-- MAIN DESIGN -->
+    <!-- ADDITIONAL SERVICES -->
+    <div class="additional-services-section">
 
-        <label for="designSelect">Design</label>
-
-        <select id="designSelect" name="design" required>
-          <option value="">Select Design</option>
-          <option value="Basic">Basic</option>
-          <option value="Basic Design">Basic Design</option>
-          <option value="Minimal Design">Minimal Design</option>
-          <option value="Max Design">Max Design</option>
-        </select>
-
-
-        <!-- ADDITIONAL SERVICES -->
-
-        <div class="additional-services-section">
-
-          <button
-            type="button"
-            class="additional-service-btn"
-            onclick="openAdditionalServicePopup()"
-          >
-            + Add Additional Service
-          </button>
-
-          <div
-            id="selectedAdditionalServices"
-            class="selected-additional-services"
-          ></div>
-
-        </div>
-
-
-        <!-- OPEN AVAILABLE DATES -->
-
-        <button
-  type="button"
-  id="checkAvailableDatesButton"
-  onclick="openAvailabilityPopup()"
->
-  Check Available Dates
-</button>
-
-
-        <!-- SELECTED DATE / TIME -->
-
-        <p
-          id="selectedAppointmentSummary"
-          aria-live="polite"
-        >
-          No date or time selected.
-        </p>
-
-
-        <!-- BOOK APPOINTMENT -->
-
-        <button
-          type="button"
-          id="bookAppointmentButton"
-          onclick="bookAppointment()"
-        >
-          Book Appointment
-        </button>
-
-        <p id="message" role="status"></p>
-
-      </div>
+      <button
+        type="button"
+        class="additional-service-btn"
+        onclick="openAdditionalServicePopup()">
+        + Add Additional Service
+      </button>
+      <div
+        id="selectedAdditionalServices"
+        class="selected-additional-services"
+      ></div>
     </div>
 
 
-    <!-- =====================================
-         AVAILABLE DATES AND TIMES POPUP
-    ====================================== -->
-
-    <div
-      id="availabilityPopup"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="availabilityPopupTitle"
-    >
-
-      <div class="availability-popup-box">
-
-        <button
-          type="button"
-          class="popup-close"
-          onclick="closeAvailabilityPopup()"
-          aria-label="Close available dates"
-        >
-          &times;
-        </button>
-
-        <h2 id="availabilityPopupTitle">
-          Available Dates &amp; Times
-        </h2>
-
-        <p>
-          Select an available date, then choose an appointment time.
-        </p>
+    <!-- BOOK APPOINTMENT -->
+    <button
+      type="button"
+      onclick="bookAppointment()">
+      Book Appointment
+    </button>
+    <p id="message"></p>
+  </div>
+</div>
 
 
-        <div class="availability-layout">
+<!-- BOOKING SUCCESS POPUP -->
+<div id="bookingPopup" class="popup">
 
-          <!-- CALENDAR -->
-
-          <div class="calendar-section">
-
-            <h3>Available Dates</h3>
-
-            <div id="calendarContainer">
-
-              <input
-                type="text"
-                id="appointmentDate"
-                name="appointmentDate"
-                placeholder="Choose a date"
-                readonly
-                autocomplete="off"
-              >
-
-            </div>
-
-          </div>
+  <div class="popup-box">
+    <h2>Appointment Booked!</h2>
+    <p>Your appointment has been successfully scheduled.</p>
+    <button
+      type="button"
+      onclick="closePopup()">
+      OK
+    </button>
+  </div>
+</div>
 
 
-          <!-- TIMESLOTS -->
-
-          <div class="times-section">
-
-            <h3>Available Times</h3>
-
-            <div id="timeSlots">
-
-              <p class="times-placeholder">
-                Please select a date.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
+<!-- ADDITIONAL SERVICE POPUP -->
+<div id="additionalServicePopup" class="popup">
+  <div class="popup-box additional-service-box">
+    <button
+      type="button"
+      class="popup-close"
+      onclick="closeAdditionalServicePopup()"
+      aria-label="Close">×</button>
+    <h2>Add Additional Service</h2>
 
 
-        <!-- SELECTED DATE AND TIME -->
+    <!-- ADDITIONAL SERVICE -->
+    <label for="additionalServiceType">
+      Service
+    </label>
 
-        <div id="selectedAppointmentSummary">
-          No date or time selected.
-        </div>
+    <select id="additionalServiceType">
+      <option value="">
+        Select Service
+      </option>
+      <option value="Manicure">
+        Manicure
+      </option>
+      <option value="Pedicure">
+        Pedicure
+      </option>
+    </select>
 
 
-        <!-- CONFIRM SELECTION -->
+    <!-- ADDITIONAL POLISH -->
+    <label for="additionalPolishSelect">
+      Polish Type
+    </label>
 
-        <button
-          type="button"
-          id="confirmDateTimeButton"
-          onclick="confirmSelectedDateTime()"
-        >
-          Confirm Date and Time
-        </button>
+    <select id="additionalPolishSelect">
+      <option value="">
+        Select Polish
+      </option>
+      <option value="Regular">
+        Gel
+      </option>
+      <option value="Gel">
+        Builder Gel
+      </option>
+      <option value="Acrylic">
+        Acrylic
+      </option>
+    </select>
 
-      </div>
+
+    <!-- ADDITIONAL DESIGN -->
+    <label for="additionalDesignSelect">
+      Design
+    </label>
+
+    <select id="additionalDesignSelect">
+      <option value="">
+        Select Design
+      </option>
+      <option value="Basic">
+        Basic
+      </option>
+      <option value="Minimal Design">
+        Minimal Design
+      </option>
+      <option value="Max Design">
+        Max Design
+      </option>
+    </select>
+
+    <!-- POPUP BUTTONS -->
+    <div class="additional-service-buttons">
+
+      <button
+        type="button"
+        onclick="closeAdditionalServicePopup()"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        onclick="saveAdditionalServiceOptions()">
+        Add Service
+      </button>
     </div>
-
-
-    <!-- =====================================
-         BOOKING SUCCESS POPUP
-    ====================================== -->
-
-    <div id="bookingPopup" class="popup">
-
-      <div class="popup-box">
-
-        <button
-          type="button"
-          class="popup-close"
-          onclick="closePopup()"
-          aria-label="Close booking confirmation"
-        >
-          &times;
-        </button>
-
-        <h2>Appointment Booked!</h2>
-
-        <p>
-          Your appointment has been successfully scheduled.
-        </p>
-
-        <button
-          type="button"
-          onclick="closePopup()"
-        >
-          OK
-        </button>
-
-      </div>
-    </div>
-
-
-    <!-- =====================================
-         ADDITIONAL SERVICE POPUP
-    ====================================== -->
-
-    <div id="additionalServicePopup" class="popup">
-
-      <div class="popup-box additional-service-box">
-
-        <button
-          type="button"
-          class="popup-close"
-          onclick="closeAdditionalServicePopup()"
-          aria-label="Close additional service"
-        >
-          &times;
-        </button>
-
-        <h2>Add Additional Service</h2>
-
-
-        <!-- ADDITIONAL SERVICE TYPE -->
-
-        <label for="additionalServiceType">
-          Service
-        </label>
-
-        <select id="additionalServiceType">
-          <option value="">Select Service</option>
-          <option value="Manicure">Manicure</option>
-          <option value="Pedicure">Pedicure</option>
-        </select>
-
-
-        <!-- ADDITIONAL POLISH -->
-
-        <label for="additionalPolishSelect">
-          Polish Type
-        </label>
-
-        <select id="additionalPolishSelect">
-          <option value="">Select Polish</option>
-          <option value="Regular">Regular</option>
-          <option value="Gel">Gel</option>
-          <option value="Builder Gel">Builder Gel</option>
-          <option value="Acrylic">Acrylic</option>
-        </select>
-
-
-        <!-- ADDITIONAL DESIGN -->
-
-        <label for="additionalDesignSelect">
-          Design
-        </label>
-
-        <select id="additionalDesignSelect">
-          <option value="">Select Design</option>
-          <option value="Basic">Basic</option>
-          <option value="Basic Design">Basic Design</option>
-          <option value="Minimal Design">Minimal Design</option>
-          <option value="Max Design">Max Design</option>
-        </select>
-
-
-        <!-- OPTIONAL DESIGN DETAILS -->
-
-        <label for="additionalDesignDetails">
-          Design Details (Optional)
-        </label>
-
-        <textarea
-          id="additionalDesignDetails"
-          placeholder="Describe your design..."
-        ></textarea>
-
-
-        <!-- ADDITIONAL SERVICE BUTTONS -->
-
-        <div class="additional-service-buttons">
-
-          <button
-            type="button"
-            onclick="closeAdditionalServicePopup()"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            onclick="saveAdditionalServiceOptions()"
-          >
-            Add Service
-          </button>
-
-        </div>
-
-      </div>
-    </div>
+  </div>
+</div>
 
   </section>
 
-
-  <!-- =====================================
-       FOOTER
-  ====================================== -->
-
   <footer>
+<p>
+  Contact me at (224) 304-4696<br>
+  or visit my Instagram
+  <a href="https://www.instagram.com/elianas_nailstudio/">
+    @elianasnailstudio</a>
 
-    <p>
-      Contact me at (224) 304-4696<br>
+  <br>
 
-      or visit my Instagram
+  <a href="https://www.google.com/maps/place/728+58th+St,+Kenosha,+WI+53140/@42.5831109,-87.8231217,628m/data=!3m2!1e3!4b1!4m6!3m5!1s0x88055e595f9a4325:0x7aab89cf8e12d13b!8m2!3d42.583107!4d-87.8205468!16s%2Fg%2F11nntqcl_c?entry=ttu&g_ep=EgoyMDI2MDUyNy4wIKXMDSoASAFQAw%3D%3D">
+    728 58th St Kenosha, WI 53140
+  </a>
 
-      <a href="https://www.instagram.com/elianas_nailstudio/">
-        @elianasnailstudio
-      </a>
+  <br>
 
-      <br>
-
-      <a href="https://www.google.com/maps/place/728+58th+St,+Kenosha,+WI+53140">
-        728 58th St Kenosha, WI 53140
-      </a>
-    </p>
-
-    <p class="credit">
-      Website created and published by Katy Gullo Designs
-    </p>
-
+  <p class="credit">
+    Website created and published by Katy Gullo Designs
+  </p>
+</p>
   </footer>
-
-
-  <!-- =====================================
-       LOAD JAVASCRIPT LIBRARIES
-       Load each library only once.
-  ====================================== -->
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-  <!-- YOUR BOOKING JAVASCRIPT -->
-
-  <script src="booking.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="booking.js" defer></script>
+  
 
 </body>
 </html>
