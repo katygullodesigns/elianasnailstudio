@@ -347,7 +347,11 @@ nav a:hover {
   display: flex;
   flex: 1.2;
   flex-direction: column;
-  transform: translateX(-100px);
+
+  /* Don't use transform here.
+     It interferes with Flatpickr's popup positioning. */
+  position: relative;
+  left: -100px;
 }
 
 .booking input,
@@ -1421,9 +1425,9 @@ footer a:hover {
   }
 
   .booking-form {
-    width: 100%;
-    transform: none;
-  }
+  width: 100%;
+  left: 0;
+}
 
   .work img {
     max-width: 420px;
@@ -1573,50 +1577,32 @@ footer a:hover {
   cursor: pointer;
 }
 
-/* Make the popup calendar appear above other elements */
+/* FLATPICKR CALENDAR FIX */
+
 .flatpickr-calendar {
   z-index: 999999 !important;
-  font-family: "Cormorant Garamond", serif !important;
+  width: 307px;
+  max-width: calc(100vw - 20px);
 }
 
-/* Show the calendar when Flatpickr opens it */
 .flatpickr-calendar.open {
-  display: inline-block !important;
+  display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
 
-/* Inline calendar styling, if using inline mode */
-.flatpickr-calendar.inline {
+.flatpickr-calendar .flatpickr-innerContainer,
+.flatpickr-calendar .flatpickr-days {
   display: block !important;
-  position: relative !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 10px auto;
-  box-sizing: border-box;
-  box-shadow: none;
+  visibility: visible !important;
 }
 
-/* Calendar day cells */
-.flatpickr-day {
-  max-width: 14.285% !important;
+.flatpickr-calendar .dayContainer {
+  display: flex !important;
+  visibility: visible !important;
 }
 
-.flatpickr-day.disabled {
-  color: #ccc !important;
-  cursor: not-allowed;
-}
-
-.flatpickr-day.selected {
-  background: #596585 !important;
-  border-color: #596585 !important;
-}
-
-.flatpickr-day.today {
-  border-color: #596585 !important;
-}
-
-/* Calendar month header */
-.flatpickr-months {
-  background: transparent !important;
+.flatpickr-calendar .flatpickr-day {
+  display: inline-block !important;
+  visibility: visible !important;
 }
