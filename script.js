@@ -899,7 +899,7 @@ function initializeCalendar() {
       }
     }
 
-    if (chosenDate) {
+    if (chosenDate) button.addEventListener("click", async function () {
       await renderAvailableTimes(
         chosenDate,
         true
