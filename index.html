@@ -183,118 +183,12 @@
 
     <!-- BOOK APPOINTMENT -->
     <button
-      type="button"
-      onclick="bookAppointment()">
-      Book Appointment
-    </button>
-    <p id="message"></p>
-  </div>
-</div>
+  type="button"
+  onclick="window.open('https://koalendar.com/e/book-a-nail-appointment', '_blank')">
+  Book Appointment
+</button>
 
-
-<!-- BOOKING SUCCESS POPUP -->
-<div id="bookingPopup" class="popup">
-
-  <div class="popup-box">
-    <h2>Appointment Booked!</h2>
-    <p>Your appointment has been successfully scheduled.</p>
-    <button
-      type="button"
-      onclick="closePopup()">
-      OK
-    </button>
-  </div>
-</div>
-
-
-<!-- ADDITIONAL SERVICE POPUP -->
-<div id="additionalServicePopup" class="popup">
-  <div class="popup-box additional-service-box">
-    <button
-      type="button"
-      class="popup-close"
-      onclick="closeAdditionalServicePopup()"
-      aria-label="Close">×</button>
-    <h2>Add Additional Service</h2>
-
-
-    <!-- ADDITIONAL SERVICE -->
-    <label for="additionalServiceType">
-      Service
-    </label>
-
-    <select id="additionalServiceType">
-      <option value="">
-        Select Service
-      </option>
-      <option value="Manicure">
-        Manicure
-      </option>
-      <option value="Pedicure">
-        Pedicure
-      </option>
-    </select>
-
-
-    <!-- ADDITIONAL POLISH -->
-    <label for="additionalPolishSelect">
-      Polish Type
-    </label>
-
-    <select id="additionalPolishSelect">
-      <option value="">
-        Select Polish
-      </option>
-      <option value="Regular">
-        Gel
-      </option>
-      <option value="Gel">
-        Builder Gel
-      </option>
-      <option value="Acrylic">
-        Acrylic
-      </option>
-    </select>
-
-
-    <!-- ADDITIONAL DESIGN -->
-    <label for="additionalDesignSelect">
-      Design
-    </label>
-
-    <select id="additionalDesignSelect">
-      <option value="">
-        Select Design
-      </option>
-      <option value="Basic">
-        Basic
-      </option>
-      <option value="Minimal Design">
-        Minimal Design
-      </option>
-      <option value="Max Design">
-        Max Design
-      </option>
-    </select>
-
-    <!-- POPUP BUTTONS -->
-    <div class="additional-service-buttons">
-
-      <button
-        type="button"
-        onclick="closeAdditionalServicePopup()"
-      >
-        Cancel
-      </button>
-
-      <button
-        type="button"
-        onclick="saveAdditionalServiceOptions()">
-        Add Service
-      </button>
-    </div>
-  </div>
-</div>
+<p id="message"></p>
 
   </section>
 
