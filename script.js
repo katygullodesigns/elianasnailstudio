@@ -899,17 +899,13 @@ function initializeCalendar() {
       }
     }
 
-    if (chosenDate) button.addEventListener("click", async function () {
-      await renderAvailableTimes(
-        chosenDate,
-        true
-      );
-    } else {
-      setStatus(
-        "Select an available date to see appointment times."
-      );
-    }
-  };
+    if (chosenDate) {
+  button.addEventListener("click", async function () {
+    await renderAvailableTimes(chosenDate, true);
+  });
+} else {
+  setStatus("Select an available date to see appointment times.");
+}
 
 
   window.closeAvailabilityPopup = function () {
