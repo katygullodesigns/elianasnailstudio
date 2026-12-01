@@ -1563,6 +1563,7 @@ footer a:hover {
 /* BOOKING CALENDAR */
 
 .calendar-wrapper {
+  position: relative;
   width: 100%;
   margin: 10px 0;
 }
@@ -1572,19 +1573,33 @@ footer a:hover {
   cursor: pointer;
 }
 
-/* Calendar positioning */
+/* Make the popup calendar appear above other elements */
+.flatpickr-calendar {
+  z-index: 999999 !important;
+  font-family: "Cormorant Garamond", serif !important;
+}
+
+/* Show the calendar when Flatpickr opens it */
+.flatpickr-calendar.open {
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Inline calendar styling, if using inline mode */
 .flatpickr-calendar.inline {
-  display: block;
-  width: 100%;
-  max-width: 100%;
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 10px auto;
   box-sizing: border-box;
   box-shadow: none;
 }
 
-/* Calendar days */
+/* Calendar day cells */
 .flatpickr-day {
-  max-width: 14.285%;
+  max-width: 14.285% !important;
 }
 
 .flatpickr-day.disabled {
@@ -1598,10 +1613,10 @@ footer a:hover {
 }
 
 .flatpickr-day.today {
-  border-color: #596585;
+  border-color: #596585 !important;
 }
 
 /* Calendar month header */
 .flatpickr-months {
-  background: transparent;
+  background: transparent !important;
 }
