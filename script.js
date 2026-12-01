@@ -1598,3 +1598,54 @@ function initializeCalendar() {
   }
 
 })();
+
+
+/* =========================================================
+   INITIALIZE FLATPICKR CALENDAR
+========================================================= */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dateInput = document.getElementById("appointmentDate");
+
+    if (!dateInput) {
+        console.error("appointmentDate input is missing.");
+        return;
+    }
+
+    if (typeof flatpickr !== "function") {
+        console.error("Flatpickr library did not load.");
+        return;
+    }
+
+    // Destroy an existing calendar if one already exists.
+    if (dateInput._flatpickr) {
+        dateInput._flatpickr.destroy();
+    }
+
+    datePicker = flatpickr(dateInput, {
+        dateFormat: "Y-m-d",
+        minDate: "today",
+        disableMobile: true,
+
+        // Calendar opens when the date field is clicked.
+        inline: false,
+
+        onChange: function (selectedDates, dateString) {
+
+            selectedDate = dateString;
+            selectedTime = "";
+
+            console.log("Selected date:", selectedDate);
+
+            // Update appointment times if the time-rendering
+            // function exists in the rest of your booking code.
+            if (typeof renderAvailableTimes === "function") {
+                renderAvailableTimes(dateString);
+            }
+        }
+    });
+
+    console.log("Calendar initialized successfully.");
+});
+
