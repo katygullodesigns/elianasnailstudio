@@ -803,58 +803,58 @@
      15. FLATPICKR CALENDAR
   ========================================================= */
 
-  function initializeCalendar() {
-    const input = byId("appointmentDate");
+  
+function initializeCalendar() {
+  const input = byId("appointmentDate");
 
-    if (!input) {
-      console.error(
-        "Calendar input #appointmentDate was not found."
-      );
-
-      return;
-    }
-
-    if (!window.flatpickr) {
-      console.error(
-        "Flatpickr is not loaded."
-      );
-
-      return;
-    }
-
-    if (datePicker) {
-      datePicker.destroy();
-    }
-
-    datePicker = window.flatpickr(input, {
-      dateFormat: "Y-m-d",
-
-      minDate: "today",
-
-      disableMobile: true,
-
-      inline: true,
-
-      appendTo: byId("calendarContainer"),
-
-      disable: [
-        date => {
-          const dateString =
-            localDateString(date);
-
-          return isDateUnavailable(dateString);
-        }
-      ],
-
-      onChange: (dates, dateString) => {
-        chosenDate = dateString;
-
-        chosenTime = "";
-
-        renderAvailableTimes(dateString);
-      }
-    });
+  if (!input) {
+    console.error("Calendar input was not found.");
+    return;
   }
+
+  if (typeof window.flatpickr !== "function") {
+    console.error("Flatpickr is not loaded.");
+    return;
+  }
+
+  // Prevent multiple calendar instances.
+  if (input._flatpickr) {
+    input._flatpickr.destroy();
+  }
+
+  datePicker = window.flatpickr(input, {
+    dateFormat: "Y-m-d",
+    minDate: "today",
+    disableMobile: true,
+
+    // Display the calendar directly beneath the input.
+    inline: true,
+
+    // Do not append to calendarContainer.
+    // That element does not exist in your HTML.
+
+    disable: [
+      function(date) {
+        const dateString = localDateString(date);
+
+        return isDateUnavailable(dateString);
+      }
+    ],
+
+    onReady: function(selectedDates, dateString, instance) {
+      instance.calendarContainer.classList.add(
+        "eliana-calendar"
+      );
+    },
+
+    onChange: function(selectedDates, dateString) {
+      chosenDate = dateString;
+      chosenTime = "";
+
+      renderAvailableTimes(dateString);
+    }
+  });
+}
 
 
   /* =========================================================
