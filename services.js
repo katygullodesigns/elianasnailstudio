@@ -9,7 +9,7 @@ const SUPABASE_URL =
     "https://kyonstvpolakjhrecqcj.supabase.co";
 
 const SUPABASE_ANON_KEY =
-    "PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE";
+    "sb_publishable_nsqFsxiE1238R9D4QZqiQA_bJfMioyd";
 
 const supabaseClient = window.supabase
     ? window.supabase.createClient(
