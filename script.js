@@ -1546,13 +1546,6 @@ function initializeCalendar() {
 
     try {
       await loadAvailability();
-
-      // Refresh calendar disabled dates after loading
-      // database blocks and blocked weekdays.
-      if (datePicker) {
-        datePicker.redraw();
-      }
-
       setStatus(
         "Select an available date to see appointment times."
       );
