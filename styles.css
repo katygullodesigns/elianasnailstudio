@@ -1559,3 +1559,49 @@ footer a:hover {
     font-size: 18px;
   }
 }
+
+/* BOOKING CALENDAR */
+
+.calendar-wrapper {
+  width: 100%;
+  margin: 10px 0;
+}
+
+#appointmentDate {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Calendar positioning */
+.flatpickr-calendar.inline {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 10px auto;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+
+/* Calendar days */
+.flatpickr-day {
+  max-width: 14.285%;
+}
+
+.flatpickr-day.disabled {
+  color: #ccc !important;
+  cursor: not-allowed;
+}
+
+.flatpickr-day.selected {
+  background: #596585 !important;
+  border-color: #596585 !important;
+}
+
+.flatpickr-day.today {
+  border-color: #596585;
+}
+
+/* Calendar month header */
+.flatpickr-months {
+  background: transparent;
+}
