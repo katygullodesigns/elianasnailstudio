@@ -1,4 +1,3 @@
-
 /* =========================================================
    ELIANA'S NAIL STUDIO
    COMPLETE BOOKING SYSTEM + SUPABASE AVAILABILITY
@@ -12,14 +11,9 @@
 const SUPABASE_URL =
     "https://kyonstvpolakjhrecqcj.supabase.co";
 
+// Keep your existing Supabase publishable/anon key here.
 const SUPABASE_ANON_KEY =
-    "sb_publishable_nsqFsxiE1238R9D4QZqiQA_bJfMioyd";
-
-if (!window.supabase) {
-    console.error(
-        "Supabase library was not found. Check your Supabase CDN script."
-    );
-}
+    "PASTE_YOUR_EXISTING_SUPABASE_KEY_HERE";
 
 const supabaseClient = window.supabase
     ? window.supabase.createClient(
@@ -33,25 +27,23 @@ const supabaseClient = window.supabase
    2. BUSINESS SETTINGS
 ========================================================= */
 
-// Appointment start times: 9 AM–6 PM, every 30 minutes.
+// Weekly schedule begins November 16, 2026.
+const WEEKLY_BLOCKING_START_DATE = "2026-11-16";
 
+// Appointment starts are every 30 minutes.
+// 9 AM through 8 PM.
 const allTimes = [];
 
 for (
     let minutes = 9 * 60;
-    minutes <= 18 * 60;
+    minutes <= 20 * 60;
     minutes += 30
 ) {
     allTimes.push(minutesToTime(minutes));
 }
 
 // Latest permitted appointment end time.
-
 const CLOSING_MINUTES = timeToMinutes("8:30 PM");
-
-// New weekly schedule begins November 16, 2026.
-
-const WEEKLY_BLOCKING_START_DATE = "2026-11-16";
 
 // Sunday = 0
 // Monday = 1
@@ -61,21 +53,22 @@ const WEEKLY_BLOCKING_START_DATE = "2026-11-16";
 // Friday = 5
 // Saturday = 6
 
-// Sunday, Monday, Tuesday, and Friday are unavailable.
-
+// These weekdays are unavailable starting
+// WEEKLY_BLOCKING_START_DATE.
 const PERMANENTLY_BLOCKED_WEEKDAYS = [
     0, 1, 2, 5
 ];
 
-// Wednesday: only 9 AM appointment starts.
-// Thursday: only 9 AM appointment starts.
+// Wednesday and Thursday:
+// Only 9 AM appointment starts are allowed.
 //
-// These restrictions apply to appointment START TIMES.
-// A 9 AM appointment can continue for its full duration.
+// Saturday:
+// Appointment starts are allowed from 9 AM
+// through 8 PM, subject to appointment duration.
 
 const WEEKLY_BLOCKED_HOURS = {
     3: {
-        start: "10:00 AM",
+        start: "9:30 AM",
         end: "11:59 PM"
     },
 
@@ -85,19 +78,17 @@ const WEEKLY_BLOCKED_HOURS = {
     }
 };
 
-// Service durations in hours.
+// Only actual services determine appointment duration.
+// Polish and design selections do not add time.
+//
+// Adjust these values if your actual service times differ.
 
 const serviceDurations = {
     "Manicure": 1.5,
     "Pedicure": 2.0,
     "Gel": 1.5,
     "Acrylic": 2.5,
-
-    // Designs do not affect appointment duration
-    "Basic": 0,
-    "Basic Design": 0,
-    "Minimal Design": 0,
-    "Max Design": 0
+    "Basic": 0.5
 };
 
 
@@ -126,13 +117,11 @@ const timeSlotsContainer =
 ========================================================= */
 
 function timeToMinutes(time) {
-
     if (!time) return 0;
 
     const value = String(time).trim();
 
-    // Supabase TIME format: 09:00 or 09:00:00.
-
+    // Supabase time: 09:00 or 09:00:00
     const sqlMatch = value.match(
         /^(\d{1,2}):(\d{2})(?::\d{2})?$/
     );
@@ -144,8 +133,7 @@ function timeToMinutes(time) {
         );
     }
 
-    // Display format: 9:00 AM.
-
+    // Display time: 9:00 AM
     const displayMatch = value.match(
         /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i
     );
@@ -153,9 +141,7 @@ function timeToMinutes(time) {
     if (!displayMatch) return 0;
 
     let hour = Number(displayMatch[1]);
-
     const minute = Number(displayMatch[2]);
-
     const ampm = displayMatch[3].toUpperCase();
 
     if (ampm === "PM" && hour !== 12) {
@@ -171,9 +157,7 @@ function timeToMinutes(time) {
 
 
 function minutesToTime(totalMinutes) {
-
     const hour = Math.floor(totalMinutes / 60);
-
     const minute = totalMinutes % 60;
 
     const ampm = hour >= 12 ? "PM" : "AM";
@@ -188,23 +172,7 @@ function minutesToTime(totalMinutes) {
 }
 
 
-function minutesToSQLTime(totalMinutes) {
-
-    const hour = Math.floor(totalMinutes / 60);
-
-    const minute = totalMinutes % 60;
-
-    return (
-        String(hour).padStart(2, "0") +
-        ":" +
-        String(minute).padStart(2, "0") +
-        ":00"
-    );
-}
-
-
 function getTodayString() {
-
     const today = new Date();
 
     return [
@@ -216,7 +184,6 @@ function getTodayString() {
 
 
 function dateStringToLocalDate(dateString) {
-
     const [year, month, day] =
         dateString.split("-").map(Number);
 
@@ -225,7 +192,6 @@ function dateStringToLocalDate(dateString) {
 
 
 function getDateFromPickerDate(date) {
-
     return [
         date.getFullYear(),
         String(date.getMonth() + 1).padStart(2, "0"),
@@ -234,15 +200,13 @@ function getDateFromPickerDate(date) {
 }
 
 
-function isPastTime(date, time) {
-
-    if (!date || !time) return false;
+function isPastTime(dateString, time) {
+    if (!dateString || !time) return false;
 
     const today = getTodayString();
 
-    if (date < today) return true;
-
-    if (date > today) return false;
+    if (dateString < today) return true;
+    if (dateString > today) return false;
 
     const now = new Date();
 
@@ -253,12 +217,7 @@ function isPastTime(date, time) {
 }
 
 
-function rangesOverlap(
-    startA,
-    endA,
-    startB,
-    endB
-) {
+function rangesOverlap(startA, endA, startB, endB) {
     return startA < endB && endA > startB;
 }
 
@@ -268,26 +227,22 @@ function rangesOverlap(
 ========================================================= */
 
 async function loadAvailabilitySettings() {
-
     if (!supabaseClient) {
         throw new Error("Supabase is not connected.");
     }
 
-    const [
-        blocksResult,
-        weekdaysResult
-    ] = await Promise.all([
+    const [blocksResult, weekdaysResult] =
+        await Promise.all([
+            supabaseClient
+                .from("availability_blocks")
+                .select(
+                    "id, blocked_date, start_time, end_time, all_day, reason"
+                ),
 
-        supabaseClient
-            .from("availability_blocks")
-            .select(
-                "id, blocked_date, start_time, end_time, all_day, reason"
-            ),
-
-        supabaseClient
-            .from("blocked_weekdays")
-            .select("weekday, reason")
-    ]);
+            supabaseClient
+                .from("blocked_weekdays")
+                .select("weekday, reason")
+        ]);
 
     if (blocksResult.error) {
         console.error(
@@ -320,10 +275,7 @@ async function loadAvailabilitySettings() {
 }
 
 
-// Get all individual blocks for a date.
-
 function getBlocksForDate(dateString) {
-
     return availabilityBlocks.filter(
         block => block.blocked_date === dateString
     );
@@ -335,13 +287,13 @@ function getBlocksForDate(dateString) {
 ========================================================= */
 
 function isDateBlocked(dateString) {
-
     if (!dateString) return false;
 
     const date = dateStringToLocalDate(dateString);
-
     const weekday = date.getDay();
 
+    // Apply recurring weekday restrictions only
+    // from the scheduled start date onward.
     if (dateString >= WEEKLY_BLOCKING_START_DATE) {
 
         if (
@@ -357,6 +309,7 @@ function isDateBlocked(dateString) {
         }
     }
 
+    // Check individual all-day blocks.
     return getBlocksForDate(dateString).some(
         block => block.all_day === true
     );
@@ -364,15 +317,16 @@ function isDateBlocked(dateString) {
 
 
 /* =========================================================
-   7. CHECK TIME AVAILABILITY
+   7. CHECK WEEKLY AND DATE-SPECIFIC TIME BLOCKS
 ========================================================= */
 
-// Check the starting 30-minute slot against weekly
-// restrictions and individual date-specific blocks.
+// This function checks a time range against:
 //
-// Wednesday and Thursday only permit 9 AM starts.
-// A 9 AM appointment may continue beyond the blocked
-// starting-time window.
+// 1. Weekly unavailable hours
+// 2. Individual Supabase time blocks
+//
+// Weekly restrictions are checked separately from
+// the full appointment duration.
 
 function isTimeRangeBlocked(
     dateString,
@@ -380,21 +334,20 @@ function isTimeRangeBlocked(
     endMinutes,
     ignoreWeeklyBlock = false
 ) {
-
     if (!dateString) return false;
 
     const date = dateStringToLocalDate(dateString);
+    const weekday = date.getDay();
 
+    // Weekly restrictions.
     if (
         dateString >= WEEKLY_BLOCKING_START_DATE &&
         !ignoreWeeklyBlock
     ) {
-
         const weeklyBlock =
-            WEEKLY_BLOCKED_HOURS[date.getDay()];
+            WEEKLY_BLOCKED_HOURS[weekday];
 
         if (weeklyBlock) {
-
             const weeklyStart =
                 timeToMinutes(weeklyBlock.start);
 
@@ -414,10 +367,8 @@ function isTimeRangeBlocked(
         }
     }
 
-    // Individual Supabase blocks.
-
+    // Individual Supabase blocks always apply.
     return getBlocksForDate(dateString).some(block => {
-
         if (block.all_day === true) {
             return true;
         }
@@ -442,31 +393,75 @@ function isTimeRangeBlocked(
 }
 
 
-// Check the proposed appointment starting time.
+// Check the appointment's starting 30-minute slot.
+//
+// Wednesday and Thursday 9 AM are allowed.
+// Weekly restrictions do not reject the appointment
+// just because it continues into later unavailable hours.
 
 function appointmentOverlapsBlockedTime(
     dateString,
     appointmentStartTime
 ) {
+    if (!dateString || !appointmentStartTime) {
+        return true;
+    }
 
     const date = dateStringToLocalDate(dateString);
-
     const startMinutes =
         timeToMinutes(appointmentStartTime);
 
-    // Thursday 9 AM exception.
+    const weekday = date.getDay();
 
-    const allowThursdayNineAM =
+    const isNineAM = startMinutes === 9 * 60;
+
+    const isWednesdayOrThursday =
+        weekday === 3 || weekday === 4;
+
+    const allowNineAM =
         dateString >= WEEKLY_BLOCKING_START_DATE &&
-        date.getDay() === 4 &&
-        startMinutes === 9 * 60;
+        isNineAM &&
+        isWednesdayOrThursday;
+
+    // Only check the starting 30-minute slot
+    // against weekly restrictions.
+    //
+    // Date-specific blocks are checked separately
+    // against the full appointment duration.
 
     return isTimeRangeBlocked(
         dateString,
         startMinutes,
         startMinutes + 30,
-        allowThursdayNineAM
+        allowNineAM
     );
+}
+
+
+// Check the full appointment against individual
+// date-specific blocks, but not recurring weekly hours.
+
+function appointmentOverlapsDateSpecificBlock(
+    dateString,
+    startMinutes,
+    endMinutes
+) {
+    return getBlocksForDate(dateString).some(block => {
+        if (block.all_day === true) {
+            return true;
+        }
+
+        if (!block.start_time || !block.end_time) {
+            return false;
+        }
+
+        return rangesOverlap(
+            startMinutes,
+            endMinutes,
+            timeToMinutes(block.start_time),
+            timeToMinutes(block.end_time)
+        );
+    });
 }
 
 
@@ -475,7 +470,6 @@ function appointmentOverlapsBlockedTime(
 ========================================================= */
 
 async function getBookedAppointments() {
-
     if (!supabaseClient) {
         throw new Error("Supabase is not connected.");
     }
@@ -496,7 +490,6 @@ async function getBookedAppointments() {
     const bookedByDate = {};
 
     (data || []).forEach(appointment => {
-
         if (!appointment.date) return;
 
         const status = String(
@@ -504,44 +497,25 @@ async function getBookedAppointments() {
         ).toLowerCase();
 
         // Ignore cancelled appointments.
-
         if (
             ["cancelled", "canceled", "deleted"].includes(status)
         ) {
             return;
         }
 
+        const times = Array.isArray(
+            appointment.blocked_times
+        )
+            ? appointment.blocked_times
+            : appointment.time
+                ? [appointment.time]
+                : [];
+
         if (!bookedByDate[appointment.date]) {
             bookedByDate[appointment.date] = [];
         }
 
-        // Use saved blocked_times when available.
-
-        if (
-            Array.isArray(appointment.blocked_times) &&
-            appointment.blocked_times.length
-        ) {
-
-            bookedByDate[appointment.date].push(
-                ...appointment.blocked_times
-            );
-
-            return;
-        }
-
-        // Fallback for older appointments without blocked_times.
-        // Reconstruct their occupied slots from duration.
-
-        const duration = Number(appointment.duration) || 1;
-
-        const occupiedSlots = getAppointmentSlots(
-            appointment.time,
-            duration
-        );
-
-        bookedByDate[appointment.date].push(
-            ...occupiedSlots
-        );
+        bookedByDate[appointment.date].push(...times);
     });
 
     return bookedByDate;
@@ -552,106 +526,45 @@ async function getBookedAppointments() {
    9. APPOINTMENT DURATION HELPERS
 ========================================================= */
 
-// Get the duration of one selection.
-// Unknown or empty selections add no extra time.
+// Only the actual service selection determines duration.
+// Polish and design options do not add time.
 
-function getSelectionDuration(value) {
+function getServiceDuration(service) {
+    if (!service) return 1;
 
-    if (!value) return 0;
-
-    return serviceDurations[value] || 0;
+    return serviceDurations[service] || 1;
 }
 
 
-// Calculate one service's duration.
-//
-// The main service, polish, and design are treated as
-// selections within the same service. The longest one
-// determines the duration.
-
-function getSingleServiceDuration(
-    service,
-    polish,
-    design
-) {
-
-    const durations = [
-        getSelectionDuration(service),
-        getSelectionDuration(polish),
-        getSelectionDuration(design)
-    ];
-
-    const duration = Math.max(...durations);
-
-    return duration > 0 ? duration : 1;
-}
-
-
-// Calculate the duration of one additional service.
-
-function getAdditionalServiceDuration(item) {
-
-    if (!item) return 0;
-
-    return getSingleServiceDuration(
-        item.service,
-        item.polish,
-        item.design
-    );
-}
-
-
-// Calculate the entire appointment duration.
-//
-// Main service duration + each additional service duration.
+// Calculate the primary service plus additional services.
 
 function calculateAppointmentDuration(
     service,
     polish,
     design
 ) {
-
-    let duration = getSingleServiceDuration(
-        service,
-        polish,
-        design
-    );
+    let duration = getServiceDuration(service);
 
     selectedAdditionalServices.forEach(item => {
-
-        duration += getAdditionalServiceDuration(item);
-
+        duration += getServiceDuration(item.service);
     });
 
     return duration;
 }
 
 
-// Calculate every half-hour occupied by an appointment.
+// Calculate every half-hour slot occupied by a booking.
 
-function getAppointmentSlots(
-    startTime,
-    durationHours
-) {
+function getAppointmentSlots(startTime, durationHours) {
+    const slotCount = Math.ceil(durationHours * 2);
 
-    const slotCount =
-        Math.ceil(durationHours * 2);
-
-    const startMinutes =
-        timeToMinutes(startTime);
+    const startMinutes = timeToMinutes(startTime);
 
     const slots = [];
 
-    for (
-        let index = 0;
-        index < slotCount;
-        index++
-    ) {
-
+    for (let index = 0; index < slotCount; index++) {
         slots.push(
-            minutesToTime(
-                startMinutes + index * 30
-            )
+            minutesToTime(startMinutes + index * 30)
         );
     }
 
@@ -659,10 +572,9 @@ function getAppointmentSlots(
 }
 
 
-// Normalize booked times.
+// Convert booked times to comparable minute values.
 
 function getBookedTimeSet(bookedTimes) {
-
     return new Set(
         (bookedTimes || []).map(time =>
             timeToMinutes(time)
@@ -676,7 +588,6 @@ function getBookedTimeSet(bookedTimes) {
 ========================================================= */
 
 function initializeDatePicker() {
-
     const dateInput =
         document.getElementById("appointmentDate");
 
@@ -689,14 +600,11 @@ function initializeDatePicker() {
         }
 
         datePicker = flatpickr(dateInput, {
-
             dateFormat: "Y-m-d",
-
             minDate: "today",
 
             disable: [
                 function (date) {
-
                     const dateString =
                         getDateFromPickerDate(date);
 
@@ -708,9 +616,7 @@ function initializeDatePicker() {
                 selectedDates,
                 dateString
             ) {
-
                 selectedDate = dateString;
-
                 selectedTime = "";
 
                 await loadTimes(dateString);
@@ -718,17 +624,13 @@ function initializeDatePicker() {
         });
 
     } else {
-
-        // Fallback if Flatpickr is not installed.
-
+        // Fallback if Flatpickr is not loaded.
         dateInput.min = getTodayString();
 
         dateInput.addEventListener(
             "change",
             async function () {
-
                 selectedDate = dateInput.value;
-
                 selectedTime = "";
 
                 await loadTimes(selectedDate);
@@ -743,7 +645,6 @@ function initializeDatePicker() {
 ========================================================= */
 
 function renderTimeButtons(bookedTimes) {
-
     if (!timeSlotsContainer) return;
 
     timeSlotsContainer.innerHTML = "";
@@ -751,7 +652,6 @@ function renderTimeButtons(bookedTimes) {
     if (!selectedDate) return;
 
     if (isDateBlocked(selectedDate)) {
-
         selectedTime = "";
 
         timeSlotsContainer.textContent =
@@ -772,63 +672,69 @@ function renderTimeButtons(bookedTimes) {
     const design =
         document.getElementById("designSelect")?.value || "";
 
-    // Use a short preview only until a service is selected.
-
-    const hasServiceSelection =
-        Boolean(service || polish || design);
-
-    const previewDuration = hasServiceSelection
-        ? calculateAppointmentDuration(
+    const duration =
+        calculateAppointmentDuration(
             service,
             polish,
             design
-        )
-        : 0.5;
-
-    allTimes.forEach(time => {
-
-        const start = timeToMinutes(time);
-
-        const previewSlots = getAppointmentSlots(
-            time,
-            previewDuration
         );
 
-        const button = document.createElement("button");
+    allTimes.forEach(time => {
+        const startMinutes =
+            timeToMinutes(time);
+
+        const endMinutes =
+            startMinutes + duration * 60;
+
+        const appointmentSlots =
+            getAppointmentSlots(time, duration);
+
+        const button =
+            document.createElement("button");
 
         button.type = "button";
         button.textContent = time;
         button.classList.add("time-slot");
 
-        // Check conflicts across the complete duration.
-
+        // Check for existing appointments
+        // across the full appointment duration.
         const overlapsExistingBooking =
-            previewSlots.some(slot =>
+            appointmentSlots.some(slot =>
                 bookedSet.has(timeToMinutes(slot))
             );
 
-        // Check weekly and date-specific restrictions
-        // for the appointment's starting slot.
-
-        const overlapsBlockedHours =
+        // Check weekly restrictions against
+        // the starting 30-minute slot only.
+        const overlapsWeeklyOrStartBlock =
             appointmentOverlapsBlockedTime(
                 selectedDate,
                 time
             );
 
-        const appointmentEnd =
-            start + previewDuration * 60;
+        // Check individual date-specific blocks
+        // against the full appointment duration.
+        const overlapsDateSpecificBlock =
+            appointmentOverlapsDateSpecificBlock(
+                selectedDate,
+                startMinutes,
+                endMinutes
+            );
+
+        const extendsPastClosing =
+            endMinutes > CLOSING_MINUTES;
+
+        const timeHasPassed =
+            isPastTime(selectedDate, time);
 
         const unavailable =
             overlapsExistingBooking ||
-            overlapsBlockedHours ||
-            isPastTime(selectedDate, time) ||
-            appointmentEnd > CLOSING_MINUTES;
+            overlapsWeeklyOrStartBlock ||
+            overlapsDateSpecificBlock ||
+            extendsPastClosing ||
+            timeHasPassed;
 
         if (unavailable) {
-
             button.disabled = true;
-
             button.classList.add("booked");
 
             if (selectedTime === time) {
@@ -836,7 +742,6 @@ function renderTimeButtons(bookedTimes) {
             }
 
         } else {
-
             if (selectedTime === time) {
                 button.classList.add("selected");
             }
@@ -844,7 +749,6 @@ function renderTimeButtons(bookedTimes) {
             button.addEventListener(
                 "click",
                 function () {
-
                     document.querySelectorAll(".time-slot")
                         .forEach(slot => {
                             slot.classList.remove("selected");
@@ -870,7 +774,6 @@ async function loadTimes(
     dateString,
     preserveSelection = false
 ) {
-
     const requestNumber =
         ++availabilityRequestNumber;
 
@@ -888,7 +791,6 @@ async function loadTimes(
     if (!dateString) return;
 
     if (isDateBlocked(dateString)) {
-
         selectedTime = "";
 
         timeSlotsContainer.textContent =
@@ -898,11 +800,9 @@ async function loadTimes(
     }
 
     try {
-
         const booked = await getBookedAppointments();
 
         // Ignore outdated requests.
-
         if (
             requestNumber !== availabilityRequestNumber
         ) {
@@ -916,7 +816,6 @@ async function loadTimes(
         );
 
     } catch (error) {
-
         console.error(
             "Unable to load appointment times:",
             error
@@ -933,7 +832,6 @@ async function loadTimes(
 ========================================================= */
 
 window.openAdditionalServicePopup = function () {
-
     const popup = document.getElementById(
         "additionalServicePopup"
     );
@@ -945,7 +843,6 @@ window.openAdditionalServicePopup = function () {
 
 
 window.closeAdditionalServicePopup = function () {
-
     const popup = document.getElementById(
         "additionalServicePopup"
     );
@@ -957,7 +854,6 @@ window.closeAdditionalServicePopup = function () {
 
 
 window.saveAdditionalServiceOptions = function () {
-
     const serviceElement = document.getElementById(
         "additionalServiceType"
     );
@@ -975,7 +871,6 @@ window.saveAdditionalServiceOptions = function () {
     );
 
     if (!serviceElement) {
-
         console.error(
             "Additional service field was not found."
         );
@@ -998,9 +893,7 @@ window.saveAdditionalServiceOptions = function () {
         : "";
 
     if (!service) {
-
         alert("Please select an additional service.");
-
         return;
     }
 
@@ -1029,19 +922,15 @@ window.saveAdditionalServiceOptions = function () {
 
     window.closeAdditionalServicePopup();
 
-    // Refresh times while preserving the selected start time
-    // if the new duration still fits.
-
+    // Keep the selected appointment time if it
+    // remains available after adding the service.
     if (selectedDate) {
         loadTimes(selectedDate, true);
     }
 };
 
 
-// Display selected additional services.
-
 function renderAdditionalServices() {
-
     const container = document.getElementById(
         "selectedAdditionalServices"
     );
@@ -1052,7 +941,6 @@ function renderAdditionalServices() {
 
     selectedAdditionalServices.forEach(
         (item, index) => {
-
             const wrapper =
                 document.createElement("div");
 
@@ -1087,17 +975,6 @@ function renderAdditionalServices() {
             info.appendChild(title);
             info.appendChild(details);
 
-            const duration =
-                getAdditionalServiceDuration(item);
-
-            const durationLabel =
-                document.createElement("span");
-
-            durationLabel.textContent =
-                ` (${duration} hr)`;
-
-            info.appendChild(durationLabel);
-
             const removeButton =
                 document.createElement("button");
 
@@ -1125,10 +1002,7 @@ function renderAdditionalServices() {
 }
 
 
-// Remove an additional service.
-
 window.removeAdditionalService = function (index) {
-
     selectedAdditionalServices.splice(index, 1);
 
     renderAdditionalServices();
@@ -1144,7 +1018,6 @@ window.removeAdditionalService = function (index) {
 ========================================================= */
 
 window.closePopup = function () {
-
     const popup = document.getElementById(
         "bookingPopup"
     );
@@ -1160,37 +1033,28 @@ window.closePopup = function () {
 ========================================================= */
 
 window.bookAppointment = async function () {
-
     if (!supabaseClient) {
-
         alert("The booking system is not connected.");
-
         return;
     }
 
     try {
-
         // Verify customer login.
-
         const {
             data: { user },
             error: userError
         } = await supabaseClient.auth.getUser();
 
         if (userError || !user) {
-
             alert(
                 "Please log in or create an account before booking."
             );
 
             window.location.href = "login.html";
-
             return;
         }
 
-
         // Get form fields.
-
         const nameElement =
             document.getElementById("clientName");
 
@@ -1205,7 +1069,6 @@ window.bookAppointment = async function () {
 
         const designElement =
             document.getElementById("designSelect");
-
 
         const name = nameElement
             ? nameElement.value.trim()
@@ -1227,58 +1090,41 @@ window.bookAppointment = async function () {
             ? designElement.value
             : "";
 
-
         // Validate required fields.
-
         if (!name) {
-
             alert("Please enter your name.");
-
             return;
         }
 
         if (!phone) {
-
             alert("Please enter your phone number.");
-
             return;
         }
 
         if (!selectedDate || !selectedTime) {
-
             alert("Please select an appointment date and time.");
-
             return;
         }
 
         if (!service || !design) {
-
             alert("Please select a service and design.");
-
             return;
         }
 
         if (isPastTime(selectedDate, selectedTime)) {
-
             alert(
                 "That time has already passed. Please choose another time."
             );
 
             await loadTimes(selectedDate);
-
             return;
         }
 
-
         // Refresh availability before saving.
-
         await loadAvailabilitySettings();
 
-
-        // Check whether the entire date is blocked.
-
+        // Check full date availability.
         if (isDateBlocked(selectedDate)) {
-
             alert(
                 "This date is unavailable. Please choose another date."
             );
@@ -1292,21 +1138,14 @@ window.bookAppointment = async function () {
             return;
         }
 
-
-        // Calculate the complete appointment duration.
-
-        const duration = calculateAppointmentDuration(
-            service,
-            polish,
-            design
-        );
-
-        // Calculate all occupied 30-minute slots.
-
-        const timesToBook = getAppointmentSlots(
-            selectedTime,
-            duration
-        );
+        // Calculate duration.
+        // Design and polish selections do not add time.
+        const duration =
+            calculateAppointmentDuration(
+                service,
+                polish,
+                design
+            );
 
         const appointmentStart =
             timeToMinutes(selectedTime);
@@ -1314,11 +1153,14 @@ window.bookAppointment = async function () {
         const appointmentEnd =
             appointmentStart + duration * 60;
 
+        const timesToBook =
+            getAppointmentSlots(
+                selectedTime,
+                duration
+            );
 
         // Check closing time.
-
         if (appointmentEnd > CLOSING_MINUTES) {
-
             alert(
                 "This appointment would extend beyond closing time. Please choose an earlier appointment."
             );
@@ -1326,30 +1168,41 @@ window.bookAppointment = async function () {
             return;
         }
 
-
-        // Check appointment starting time against weekly
-        // restrictions and individual date-specific blocks.
-
+        // Check the appointment starting slot
+        // against weekly restrictions.
         if (
             appointmentOverlapsBlockedTime(
                 selectedDate,
                 selectedTime
             )
         ) {
-
             alert(
                 "That appointment start time is unavailable. Please choose another time."
             );
 
             await loadTimes(selectedDate);
-
             return;
         }
 
+        // Check individual date-specific blocks
+        // against the entire appointment.
+        if (
+            appointmentOverlapsDateSpecificBlock(
+                selectedDate,
+                appointmentStart,
+                appointmentEnd
+            )
+        ) {
+            alert(
+                "This appointment overlaps a blocked time. Please choose another time."
+            );
 
-        // Check existing appointments across the FULL
-        // calculated appointment duration.
+            await loadTimes(selectedDate);
+            return;
+        }
 
+        // Check existing appointments for conflicts
+        // across the complete appointment duration.
         const bookedAppointments =
             await getBookedAppointments();
 
@@ -1365,64 +1218,40 @@ window.bookAppointment = async function () {
             );
 
         if (hasBookingConflict) {
-
             alert(
                 "One or more of those time slots have already been booked. Please choose another time."
             );
 
             await loadTimes(selectedDate);
-
             return;
         }
 
-
         // Prepare appointment for Supabase.
-
         const appointment = {
-
             user_id: user.id,
-
             name: name,
-
             phone: phone,
-
             date: selectedDate,
-
-            time: minutesToSQLTime(appointmentStart),
-
+            time: selectedTime,
             duration: duration,
-
-            blocked_times: timesToBook.map(time =>
-                minutesToSQLTime(timeToMinutes(time))
-            ),
-
+            blocked_times: timesToBook,
             service: service,
-
             polish: polish,
-
             design: design,
-
             additional_services:
                 selectedAdditionalServices,
-
             notes: "",
-
             status: "active",
-
             created_at: new Date().toISOString()
         };
 
-
         // Save appointment.
-
         const { error: insertError } =
             await supabaseClient
                 .from("appointments")
                 .insert([appointment]);
 
-
         if (insertError) {
-
             console.error(
                 "Supabase booking error:",
                 insertError
@@ -1436,24 +1265,17 @@ window.bookAppointment = async function () {
             return;
         }
 
-
         // Show confirmation.
-
         const confirmationPopup =
             document.getElementById("bookingPopup");
 
         if (confirmationPopup) {
-
             confirmationPopup.style.display = "flex";
-
         } else {
-
             alert("Your appointment has been booked!");
         }
 
-
         // Reset form fields.
-
         if (nameElement) {
             nameElement.value = "";
         }
@@ -1474,15 +1296,12 @@ window.bookAppointment = async function () {
             designElement.value = "";
         }
 
-
         // Reset booking selections.
-
         selectedDate = "";
         selectedTime = "";
         selectedAdditionalServices = [];
 
         renderAdditionalServices();
-
 
         const dateInput =
             document.getElementById("appointmentDate");
@@ -1500,7 +1319,6 @@ window.bookAppointment = async function () {
         }
 
     } catch (error) {
-
         console.error(
             "Booking error:",
             error
@@ -1518,7 +1336,6 @@ window.bookAppointment = async function () {
 ========================================================= */
 
 function initializeMobileNavigation() {
-
     const nav = document.querySelector("nav");
 
     const menuButton =
@@ -1527,13 +1344,10 @@ function initializeMobileNavigation() {
     const scrollArrow =
         document.getElementById("scrollArrow");
 
-
     if (menuButton && nav) {
-
         menuButton.addEventListener(
             "click",
             function () {
-
                 const isOpen =
                     nav.classList.toggle("mobile-open");
 
@@ -1553,13 +1367,10 @@ function initializeMobileNavigation() {
         );
     }
 
-
     document.querySelectorAll("nav a").forEach(link => {
-
         link.addEventListener(
             "click",
             function () {
-
                 if (nav) {
                     nav.classList.remove("mobile-open");
                 }
@@ -1567,7 +1378,6 @@ function initializeMobileNavigation() {
                 document.body.classList.remove("menu-open");
 
                 if (menuButton) {
-
                     menuButton.innerHTML = "☰";
 
                     menuButton.setAttribute(
@@ -1579,25 +1389,22 @@ function initializeMobileNavigation() {
         );
     });
 
-
     if (scrollArrow) {
-
         scrollArrow.addEventListener(
             "click",
             function () {
-
                 document.body.style.overflow = "auto";
 
-                document.body.classList.remove("lock-scroll");
+                document.body.classList.remove(
+                    "lock-scroll"
+                );
             }
         );
     }
 
-
     if (
         document.body.classList.contains("home-page")
     ) {
-
         document.body.style.overflow = "auto";
     }
 }
@@ -1608,11 +1415,9 @@ function initializeMobileNavigation() {
 ========================================================= */
 
 async function initializeBookingSystem() {
-
     initializeMobileNavigation();
 
     if (!supabaseClient) {
-
         console.error(
             "Supabase is not connected. Make sure the Supabase JS library loads before this file."
         );
@@ -1621,36 +1426,29 @@ async function initializeBookingSystem() {
     }
 
     try {
-
         // Load availability before initializing calendar.
-
         await loadAvailabilitySettings();
 
         initializeDatePicker();
 
-
-        // Refresh times when service selections change.
+        // Refresh time slots when selections change.
+        //
+        // Changing service/polish/design will preserve
+        // the selected time if it is still available.
 
         [
             "serviceSelect",
             "polishSelect",
             "designSelect"
         ].forEach(id => {
-
             const element =
                 document.getElementById(id);
 
             if (element) {
-
                 element.addEventListener(
                     "change",
                     function () {
-
                         if (selectedDate) {
-
-                            // Keep the selected start time if it
-                            // remains available for the new duration.
-
                             loadTimes(selectedDate, true);
                         }
                     }
@@ -1658,13 +1456,11 @@ async function initializeBookingSystem() {
             }
         });
 
-
         console.log(
-            "Supabase appointment availability loaded."
+            "Eliana's Nail Studio booking availability loaded."
         );
 
     } catch (error) {
-
         console.error(
             "Could not initialize booking availability:",
             error
@@ -1674,7 +1470,6 @@ async function initializeBookingSystem() {
             document.getElementById("appointmentDate");
 
         if (dateInput) {
-
             dateInput.disabled = true;
 
             dateInput.title =
@@ -1682,7 +1477,6 @@ async function initializeBookingSystem() {
         }
 
         if (timeSlotsContainer) {
-
             timeSlotsContainer.textContent =
                 "Appointment availability could not be loaded. Please refresh the page.";
         }
@@ -1695,13 +1489,10 @@ async function initializeBookingSystem() {
 ========================================================= */
 
 if (document.readyState === "loading") {
-
     document.addEventListener(
         "DOMContentLoaded",
         initializeBookingSystem
     );
-
 } else {
-
     initializeBookingSystem();
 }
