@@ -1,12 +1,6 @@
-
 /* =========================================================
    ELIANA'S NAIL STUDIO
-   Complete Booking System
-
-   Matches the supplied index.html.
-
-   Existing Supabase appointment records are preserved.
-   Polish and design do not add appointment duration.
+   COMPLETE BOOKING SYSTEM
 ========================================================= */
 
 (() => {
@@ -26,22 +20,18 @@
 
 
   /* =========================================================
-     2. SCHEDULE SETTINGS
+     2. SCHEDULE
   ========================================================= */
 
-  const WEEKLY_SCHEDULE_START = "2026-11-16";
+  const SCHEDULE_START = "2026-11-16";
 
-  const OPEN_MINUTES = 9 * 60;       // 9:00 AM
-  const LAST_START_MINUTES = 20 * 60; // 8:00 PM
-  const CLOSE_MINUTES = 20 * 60 + 30; // 8:30 PM
+  const OPEN_TIME = 9 * 60;
+  const LAST_START_TIME = 20 * 60;
+  const CLOSE_TIME = 20 * 60 + 30;
 
-  const SLOT_MINUTES = 30;
+  const SLOT_LENGTH = 30;
 
-  // Sunday = 0, Monday = 1, Tuesday = 2,
-  // Wednesday = 3, Thursday = 4,
-  // Friday = 5, Saturday = 6.
-
-  const CLOSED_WEEKDAYS = [0, 1, 2, 5];
+  const CLOSED_DAYS = [0, 1, 2, 5];
 
   const NINE_AM_ONLY_DAYS = [3, 4];
 
@@ -51,19 +41,14 @@
   /* =========================================================
      3. SERVICE DURATIONS
 
-     Polish and design do NOT add time.
-
-     Main service:
-       Manicure = 1.5 hours
-       Pedicure = 2 hours
-
-     Additional services add the duration of the actual
-     additional service selected.
+     Polish and design do not add appointment time.
   ========================================================= */
 
-  const SERVICE_HOURS = {
-    "Manicure": 1.5,
-    "Pedicure": 2
+  const SERVICE_DURATIONS = {
+    Manicure: 1.5,
+    Pedicure: 2,
+    Gel: 1.5,
+    Acrylic: 2.5
   };
 
 
@@ -76,14 +61,14 @@
   let chosenDate = "";
   let chosenTime = "";
 
-  let extraServices = [];
+  let additionalServices = [];
 
-  let dateBlocks = [];
-  let databaseClosedDays = [];
+  let availabilityBlocks = [];
+  let blockedWeekdays = [];
 
-  let requestVersion = 0;
+  let requestNumber = 0;
 
-  let timeContainer = null;
+  let timeSlotsContainer = null;
 
   let isBooking = false;
 
@@ -92,21 +77,37 @@
      5. DOM HELPERS
   ========================================================= */
 
-  const byId = id => document.getElementById(id);
+  const byId = id =>
+    document.getElementById(id);
 
-  const valueOf = id =>
-    (byId(id)?.value || "").trim();
+  function getValue(id) {
+    return (byId(id)?.value || "").trim();
+  }
 
+  function getNameInput() {
+    return byId("clientName") || byId("name");
+  }
+
+  function getPhoneInput() {
+    return byId("clientPhone") || byId("phone");
+  }
+
+  function getClientName() {
+    return (getNameInput()?.value || "").trim();
+  }
+
+  function getClientPhone() {
+    return (getPhoneInput()?.value || "").trim();
+  }
 
   function showMessage(message) {
     window.alert(message);
   }
 
-
   function setStatus(message) {
-    if (!timeContainer) return;
+    if (!timeSlotsContainer) return;
 
-    let status = timeContainer.querySelector(
+    let status = timeSlotsContainer.querySelector(
       ".availability-message"
     );
 
@@ -115,17 +116,17 @@
       status.className = "availability-message";
       status.setAttribute("role", "status");
 
-      timeContainer.prepend(status);
+      timeSlotsContainer.prepend(status);
     }
 
     status.textContent = message;
   }
 
-
   function clearTimeSlots() {
-    if (!timeContainer) return;
+    if (!timeSlotsContainer) return;
 
-    timeContainer.querySelectorAll(".time-slot")
+    timeSlotsContainer
+      .querySelectorAll(".time-slot")
       .forEach(button => button.remove());
   }
 
@@ -134,16 +135,13 @@
      6. DATE AND TIME HELPERS
   ========================================================= */
 
-  function toMinutes(value) {
-    if (value == null || value === "") {
-      return NaN;
-    }
+  function timeToMinutes(value) {
+    if (!value) return NaN;
 
-    const s = String(value).trim();
+    const text = String(value).trim();
 
-    // 24-hour time: 09:30 or 09:30:00
-    let match = s.match(
-      /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
+    let match = text.match(
+      /^(\d{1,2}):(\d{2})(?::\d{2})?$/
     );
 
     if (match) {
@@ -162,17 +160,14 @@
       return hours * 60 + minutes;
     }
 
-    // 12-hour time: 9:30 AM
-    match = s.match(
+    match = text.match(
       /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i
     );
 
     if (!match) return NaN;
 
     let hours = Number(match[1]);
-
     const minutes = Number(match[2]);
-
     const ampm = match[3].toUpperCase();
 
     if (
@@ -195,11 +190,9 @@
     return hours * 60 + minutes;
   }
 
-
-  function toDisplayTime(minutes) {
+  function minutesToTime(minutes) {
     const hours24 = Math.floor(minutes / 60);
-
-    const minutesPart = minutes % 60;
+    const minutePart = minutes % 60;
 
     const ampm = hours24 >= 12 ? "PM" : "AM";
 
@@ -207,20 +200,18 @@
 
     return (
       `${hours12}:` +
-      `${String(minutesPart).padStart(2, "0")} ` +
+      `${String(minutePart).padStart(2, "0")} ` +
       ampm
     );
   }
 
-
-  function localDateString(date = new Date()) {
+  function getLocalDateString(date = new Date()) {
     return (
       `${date.getFullYear()}-` +
       `${String(date.getMonth() + 1).padStart(2, "0")}-` +
       `${String(date.getDate()).padStart(2, "0")}`
     );
   }
-
 
   function dateFromString(dateString) {
     const [year, month, day] =
@@ -229,17 +220,14 @@
     return new Date(year, month - 1, day);
   }
 
-
-  function overlaps(aStart, aEnd, bStart, bEnd) {
+  function rangesOverlap(aStart, aEnd, bStart, bEnd) {
     return aStart < bEnd && aEnd > bStart;
   }
 
-
-  function isPast(dateString, timeString) {
-    const today = localDateString();
+  function isPastTime(dateString, timeString) {
+    const today = getLocalDateString();
 
     if (dateString < today) return true;
-
     if (dateString > today) return false;
 
     const now = new Date();
@@ -247,57 +235,47 @@
     const currentMinutes =
       now.getHours() * 60 + now.getMinutes();
 
-    return toMinutes(timeString) <= currentMinutes;
+    return timeToMinutes(timeString) <= currentMinutes;
   }
 
 
   /* =========================================================
-     7. APPOINTMENT DURATION
-
-     Design and polish are intentionally ignored.
-
-     Example:
-       Manicure + Gel + Max Design = 1.5 hours
-       Pedicure + Acrylic + Basic = 2 hours
-
-     Additional Manicure = +1.5 hours
-     Additional Pedicure = +2 hours
+     7. SERVICE DURATION
   ========================================================= */
 
-  function getServiceHours(service) {
-    return Number(SERVICE_HOURS[service]) || 0;
+  function getDurationForService(service) {
+    return Number(SERVICE_DURATIONS[service]) || 0;
   }
 
-
-  function appointmentHours() {
-    let totalHours = getServiceHours(
-      valueOf("serviceSelect")
+  function getAppointmentDurationHours() {
+    let total = getDurationForService(
+      getValue("serviceSelect")
     );
 
-    extraServices.forEach(item => {
-      totalHours += getServiceHours(item.service);
+    additionalServices.forEach(item => {
+      total += getDurationForService(item.service);
     });
 
-    return totalHours;
+    return total;
   }
 
-
-  function appointmentSlotTimes(startTime, hours) {
-    const start = toMinutes(startTime);
+  function getOccupiedSlotMinutes(startTime, durationHours) {
+    const start = timeToMinutes(startTime);
 
     if (!Number.isFinite(start)) {
       return [];
     }
 
     const durationMinutes =
-      Math.ceil(hours * 60 / SLOT_MINUTES) *
-      SLOT_MINUTES;
+      Math.ceil(
+        durationHours * 60 / SLOT_LENGTH
+      ) * SLOT_LENGTH;
 
-    const count = durationMinutes / SLOT_MINUTES;
+    const count = durationMinutes / SLOT_LENGTH;
 
     return Array.from(
       { length: count },
-      (_, index) => start + index * SLOT_MINUTES
+      (_, index) => start + index * SLOT_LENGTH
     );
   }
 
@@ -308,11 +286,7 @@
 
   function connectSupabase() {
     if (!window.supabase?.createClient) {
-      console.error(
-        "Supabase library is missing. " +
-        "Check the Supabase script in index.html."
-      );
-
+      console.error("Supabase library did not load.");
       return null;
     }
 
@@ -339,7 +313,6 @@
     const [blocksResult, weekdaysResult] =
       await Promise.all([
         db.from("availability_blocks").select("*"),
-
         db.from("blocked_weekdays").select("*")
       ]);
 
@@ -351,77 +324,73 @@
       throw weekdaysResult.error;
     }
 
-    dateBlocks = blocksResult.data || [];
+    availabilityBlocks = blocksResult.data || [];
 
-    databaseClosedDays =
+    blockedWeekdays =
       (weekdaysResult.data || [])
         .map(row => Number(row.weekday))
-        .filter(
-          day =>
-            Number.isInteger(day) &&
-            day >= 0 &&
-            day <= 6
+        .filter(day =>
+          Number.isInteger(day) &&
+          day >= 0 &&
+          day <= 6
         );
   }
 
 
   /* =========================================================
-     10. DATABASE DATE BLOCKS
+     10. DATE BLOCKS
   ========================================================= */
 
-  function blocksForDate(dateString) {
-    return dateBlocks.filter(
+  function getBlocksForDate(dateString) {
+    return availabilityBlocks.filter(
       block => block.blocked_date === dateString
     );
   }
-
 
   function isDateUnavailable(dateString) {
     if (!dateString) return true;
 
     const day = dateFromString(dateString).getDay();
 
-    if (dateString >= WEEKLY_SCHEDULE_START) {
-      if (CLOSED_WEEKDAYS.includes(day)) {
+    if (dateString >= SCHEDULE_START) {
+      if (CLOSED_DAYS.includes(day)) {
         return true;
       }
 
-      // After the new schedule starts, only Wednesday,
-      // Thursday, and Saturday are regular booking days.
       if (!OPEN_DAYS.includes(day)) {
         return true;
       }
 
-      // Apply database weekday blocks to other open days.
+      // Database weekday blocks apply to Saturday.
+      // Wednesday and Thursday are 9 AM-only days.
       if (
-        !NINE_AM_ONLY_DAYS.includes(day) &&
-        databaseClosedDays.includes(day)
+        day === 6 &&
+        blockedWeekdays.includes(day)
       ) {
         return true;
       }
     }
 
-    return blocksForDate(dateString).some(
+    return getBlocksForDate(dateString).some(
       block => block.all_day === true
     );
   }
 
-
-  function dateSpecificBlockOverlaps(
+  function isDateBlockOverlapping(
     dateString,
     start,
     end
   ) {
-    return blocksForDate(dateString).some(block => {
+    return getBlocksForDate(dateString).some(block => {
       if (block.all_day === true) {
         return true;
       }
 
       const blockStart =
-        toMinutes(block.start_time);
+        timeToMinutes(block.start_time);
 
       const blockEnd =
-        toMinutes(block.end_time);
+        timeToMinutes(block.end_time);
 
       if (
         !Number.isFinite(blockStart) ||
@@ -430,7 +399,7 @@
         return false;
       }
 
-      return overlaps(
+      return rangesOverlap(
         start,
         end,
         blockStart,
@@ -441,15 +410,10 @@
 
 
   /* =========================================================
-     11. LOAD EXISTING APPOINTMENTS
-
-     Existing appointments are read, not deleted.
-
-     blocked_times is used when available.
-     Otherwise, the saved time and duration are used.
+     11. EXISTING APPOINTMENTS
   ========================================================= */
 
-  async function getBookedByDate() {
+  async function getBookedAppointments() {
     if (!db) {
       throw new Error("Supabase is not connected.");
     }
@@ -460,7 +424,7 @@
 
     if (error) throw error;
 
-    const result = {};
+    const bookedByDate = {};
 
     (data || []).forEach(row => {
       if (!row.date) return;
@@ -469,126 +433,99 @@
         String(row.status || "active").toLowerCase();
 
       if (
-        [
-          "cancelled",
-          "canceled",
-          "deleted"
-        ].includes(status)
+        ["cancelled", "canceled", "deleted"].includes(status)
       ) {
         return;
       }
 
-      if (!result[row.date]) {
-        result[row.date] = [];
+      if (!bookedByDate[row.date]) {
+        bookedByDate[row.date] = [];
       }
 
-      let occupied = [];
+      let occupiedMinutes = [];
 
       if (
         Array.isArray(row.blocked_times) &&
         row.blocked_times.length
       ) {
-        occupied = row.blocked_times
-          .map(toMinutes)
+        occupiedMinutes = row.blocked_times
+          .map(timeToMinutes)
           .filter(Number.isFinite);
       } else if (row.time) {
         const duration =
           Number(row.duration) ||
-          getServiceHours(row.service) ||
+          getDurationForService(row.service) ||
           1;
 
-        occupied = appointmentSlotTimes(
+        occupiedMinutes = getOccupiedSlotMinutes(
           row.time,
           duration
         );
       }
 
-      result[row.date].push(...occupied);
+      bookedByDate[row.date].push(
+        ...occupiedMinutes
+      );
     });
 
-    return result;
+    return bookedByDate;
   }
 
 
   /* =========================================================
-     12. VALIDATE START TIMES
+     12. ALLOWED START TIMES
   ========================================================= */
 
   function isAllowedStart(dateString, startMinutes) {
     const day = dateFromString(dateString).getDay();
 
-    if (dateString >= WEEKLY_SCHEDULE_START) {
-      if (CLOSED_WEEKDAYS.includes(day)) {
-        return false;
-      }
-
+    if (dateString >= SCHEDULE_START) {
       // Wednesday and Thursday: 9 AM only.
       if (NINE_AM_ONLY_DAYS.includes(day)) {
-        return startMinutes === OPEN_MINUTES;
+        return startMinutes === OPEN_TIME;
       }
 
-      // Saturday: 9 AM through 8 PM start times.
+      // Saturday: 9 AM through 8 PM.
       if (day === 6) {
         return (
-          startMinutes >= OPEN_MINUTES &&
-          startMinutes <= LAST_START_MINUTES
+          startMinutes >= OPEN_TIME &&
+          startMinutes <= LAST_START_TIME
         );
       }
 
       return false;
     }
 
-    // Previous schedule before November 16, 2026.
+    // Schedule before November 16, 2026.
     return (
-      startMinutes >= OPEN_MINUTES &&
-      startMinutes <= LAST_START_MINUTES &&
-      !CLOSED_WEEKDAYS.includes(day)
-    );
-  }
-
-
-  function isStartSlotBlockedByDB(
-    dateString,
-    startMinutes
-  ) {
-    const endMinutes =
-      startMinutes + SLOT_MINUTES;
-
-    return dateSpecificBlockOverlaps(
-      dateString,
-      startMinutes,
-      endMinutes
+      startMinutes >= OPEN_TIME &&
+      startMinutes <= LAST_START_TIME &&
+      !CLOSED_DAYS.includes(day)
     );
   }
 
 
   /* =========================================================
-     13. TIME SLOT BUTTONS
+     13. TIME SLOT BUTTON
   ========================================================= */
 
-  function makeSlotButton(
+  function createTimeButton(
     time,
     disabled,
-    booked
+    isBooked
   ) {
     const button = document.createElement("button");
 
     button.type = "button";
-
     button.className = "time-slot";
-
     button.textContent = time;
-
     button.disabled = disabled;
 
-    if (booked) {
+    if (isBooked) {
       button.classList.add("booked");
     }
 
-    if (
-      chosenTime === time &&
-      !disabled
-    ) {
+    if (chosenTime === time && !disabled) {
       button.classList.add("selected");
     }
 
@@ -597,10 +534,10 @@
 
       chosenTime = time;
 
-      timeContainer
+      timeSlotsContainer
         .querySelectorAll(".time-slot")
-        .forEach(element => {
-          element.classList.remove("selected");
+        .forEach(item => {
+          item.classList.remove("selected");
         });
 
       button.classList.add("selected");
@@ -616,18 +553,18 @@
 
   async function renderAvailableTimes(
     dateString,
-    preserve = false
+    preserveSelectedTime = false
   ) {
-    const version = ++requestVersion;
+    const thisRequest = ++requestNumber;
 
-    const previousTime =
-      preserve ? chosenTime : "";
+    const oldTime =
+      preserveSelectedTime ? chosenTime : "";
 
-    if (!preserve) {
+    if (!preserveSelectedTime) {
       chosenTime = "";
     }
 
-    if (!timeContainer) return;
+    if (!timeSlotsContainer) return;
 
     clearTimeSlots();
 
@@ -635,7 +572,6 @@
       setStatus(
         "Select an available date to see appointment times."
       );
-
       return;
     }
 
@@ -645,124 +581,112 @@
       setStatus(
         "This date is unavailable. Please choose another date."
       );
+      return;
+    }
 
+    const durationHours =
+      getAppointmentDurationHours();
+
+    if (durationHours <= 0) {
+      setStatus(
+        "Please select a service before choosing a time."
+      );
       return;
     }
 
     setStatus("Loading available times...");
 
     try {
-      const booked = await getBookedByDate();
+      const bookedByDate =
+        await getBookedAppointments();
 
-      if (version !== requestVersion) {
-        return;
-      }
+      if (thisRequest !== requestNumber) return;
 
       const bookedSet = new Set(
-        booked[dateString] || []
+        bookedByDate[dateString] || []
       );
 
-      const day =
-        dateFromString(dateString).getDay();
+      const day = dateFromString(dateString).getDay();
 
-      const times = [];
+      const startTimes = [];
 
       if (
-        dateString >= WEEKLY_SCHEDULE_START &&
+        dateString >= SCHEDULE_START &&
         NINE_AM_ONLY_DAYS.includes(day)
       ) {
-        times.push(OPEN_MINUTES);
+        startTimes.push(OPEN_TIME);
       } else {
         for (
-          let start = OPEN_MINUTES;
-          start <= LAST_START_MINUTES;
-          start += SLOT_MINUTES
+          let start = OPEN_TIME;
+          start <= LAST_START_TIME;
+          start += SLOT_LENGTH
         ) {
-          times.push(start);
+          startTimes.push(start);
         }
       }
 
-      const hours = appointmentHours();
-
-      if (hours <= 0) {
-        setStatus(
-          "Please select a service before choosing a time."
-        );
-
-        return;
-      }
-
       const durationMinutes =
-        Math.ceil(hours * 60 / SLOT_MINUTES) *
-        SLOT_MINUTES;
+        Math.ceil(
+          durationHours * 60 / SLOT_LENGTH
+        ) * SLOT_LENGTH;
 
-      let previousStillAvailable = false;
+      let oldTimeAvailable = false;
 
-      times.forEach(start => {
-        const time = toDisplayTime(start);
+      startTimes.forEach(start => {
+        const time = minutesToTime(start);
 
         const end = start + durationMinutes;
 
-        const occupied = appointmentSlotTimes(
-          time,
-          hours
-        );
+        const occupiedMinutes =
+          getOccupiedSlotMinutes(
+            time,
+            durationHours
+          );
 
-        const bookedConflict = occupied.some(
-          minute => bookedSet.has(minute)
-        );
+        const bookingConflict =
+          occupiedMinutes.some(
+            minute => bookedSet.has(minute)
+          );
 
         const blocked =
-          isStartSlotBlockedByDB(
-            dateString,
-            start
-          ) ||
-          dateSpecificBlockOverlaps(
+          isDateBlockOverlapping(
             dateString,
             start,
             end
           );
 
-        const tooLate = end > CLOSE_MINUTES;
+        const tooLate = end > CLOSE_TIME;
 
-        const past = isPast(dateString, time);
+        const past = isPastTime(dateString, time);
 
         const allowed =
           isAllowedStart(dateString, start);
 
         const disabled =
-          bookedConflict ||
+          bookingConflict ||
           blocked ||
           tooLate ||
           past ||
           !allowed;
 
-        if (
-          time === previousTime &&
-          !disabled
-        ) {
-          previousStillAvailable = true;
+        if (time === oldTime && !disabled) {
+          oldTimeAvailable = true;
         }
 
-        timeContainer.appendChild(
-          makeSlotButton(
+        timeSlotsContainer.appendChild(
+          createTimeButton(
             time,
             disabled,
-            bookedConflict ||
-            blocked ||
-            tooLate ||
-            past
+            bookingConflict || blocked || tooLate || past
           )
         );
       });
 
       chosenTime =
-        previousStillAvailable
-          ? previousTime
-          : "";
+        oldTimeAvailable ? oldTime : "";
 
       if (chosenTime) {
-        timeContainer
+        timeSlotsContainer
           .querySelectorAll(".time-slot")
           .forEach(button => {
             if (button.textContent === chosenTime) {
@@ -771,12 +695,12 @@
           });
       }
 
-      const availableButtons =
-        timeContainer.querySelectorAll(
+      const available =
+        timeSlotsContainer.querySelectorAll(
           ".time-slot:not(:disabled)"
         );
 
-      if (availableButtons.length === 0) {
+      if (available.length === 0) {
         setStatus(
           "No appointment times are available on this date."
         );
@@ -788,7 +712,7 @@
 
     } catch (error) {
       console.error(
-        "Could not load available times:",
+        "Could not load appointment times:",
         error
       );
 
@@ -803,114 +727,84 @@
      15. FLATPICKR CALENDAR
   ========================================================= */
 
-  
-function initializeCalendar() {
-  const input = byId("appointmentDate");
+  function initializeCalendar() {
+    const input = byId("appointmentDate");
 
-  if (!input) {
-    console.error("Calendar input was not found.");
-    return;
-  }
-
-  if (typeof window.flatpickr !== "function") {
-    console.error("Flatpickr is not loaded.");
-    return;
-  }
-
-  // Prevent multiple calendar instances.
-  if (input._flatpickr) {
-    input._flatpickr.destroy();
-  }
-
-  datePicker = window.flatpickr(input, {
-    dateFormat: "Y-m-d",
-    minDate: "today",
-    disableMobile: true,
-
-    inline: false,
-    static: false,
-    position: "below",
-
-    disable: [
-      function(date) {
-        const dateString = localDateString(date);
-
-        return isDateUnavailable(dateString);
-      }
-    ],
-
-    onReady: function(selectedDates, dateString, instance) {
-      instance.calendarContainer.classList.add(
-        "eliana-calendar"
+    if (!input) {
+      console.error(
+        "The #appointmentDate input was not found."
       );
-    },
-
-    onChange: function(selectedDates, dateString) {
-      chosenDate = dateString;
-      chosenTime = "";
-
-      renderAvailableTimes(dateString);
+      return;
     }
-  });
-}
+
+    if (typeof window.flatpickr !== "function") {
+      console.error(
+        "Flatpickr is not loaded. Check index.html."
+      );
+      return;
+    }
+
+    if (input._flatpickr) {
+      input._flatpickr.destroy();
+    }
+
+    datePicker = window.flatpickr(input, {
+      dateFormat: "Y-m-d",
+      minDate: "today",
+      disableMobile: true,
+
+      // Calendar opens when the customer clicks the input.
+      inline: false,
+      static: false,
+      position: "below",
+
+      disable: [
+        function (date) {
+          return isDateUnavailable(
+            getLocalDateString(date)
+          );
+        }
+      ],
+
+      onReady: function (
+        selectedDates,
+        dateString,
+        instance
+      ) {
+        instance.calendarContainer.classList.add(
+          "eliana-calendar"
+        );
+      },
+
+      onChange: function (
+        selectedDates,
+        dateString
+      ) {
+        chosenDate = dateString;
+        chosenTime = "";
+
+        renderAvailableTimes(dateString);
+      }
+    });
+  }
 
 
   /* =========================================================
-     16. AVAILABLE DATES POPUP
+     16. CALENDAR OPEN / CLOSE
   ========================================================= */
 
-  window.openAvailabilityPopup = async function () {
-    const popup = byId("availabilityPopup");
-
-    if (!popup) {
-      console.error(
-        "Availability popup was not found."
-      );
-
+  window.openAvailabilityPopup = function () {
+    if (!datePicker) {
+      console.error("Calendar has not initialized.");
       return;
     }
 
-    if (!valueOf("serviceSelect")) {
-      showMessage("Please select a service first.");
-      return;
-    }
-
-    if (!valueOf("polishSelect")) {
-      showMessage("Please select a polish type.");
-      return;
-    }
-
-    if (!valueOf("designSelect")) {
-      showMessage("Please select a design.");
-      return;
-    }
-
-    popup.classList.add("is-open");
-
-    document.body.classList.add("lock-scroll");
-
-      if (chosenDate) {
-        datePicker.setDate(
-          chosenDate,
-          false
-        );
-      }
-    }
-
-    if (chosenDate) {
-  button.addEventListener("click", async function () {
-    await renderAvailableTimes(chosenDate, true);
-  });
-} else {
-  setStatus("Select an available date to see appointment times.");
-}
-
+    datePicker.open();
+  };
 
   window.closeAvailabilityPopup = function () {
-    const popup = byId("availabilityPopup");
-
-    if (popup) {
-      popup.classList.remove("is-open");
+    if (datePicker) {
+      datePicker.close();
     }
 
     document.body.classList.remove("lock-scroll");
@@ -923,18 +817,12 @@ function initializeCalendar() {
 
   window.confirmSelectedDateTime = function () {
     if (!chosenDate) {
-      showMessage(
-        "Please select an appointment date."
-      );
-
+      showMessage("Please select an appointment date.");
       return;
     }
 
     if (!chosenTime) {
-      showMessage(
-        "Please select an available appointment time."
-      );
-
+      showMessage("Please select an appointment time.");
       return;
     }
 
@@ -954,7 +842,7 @@ function initializeCalendar() {
      18. ADDITIONAL SERVICES
   ========================================================= */
 
-  function renderExtraServices() {
+  function renderAdditionalServices() {
     const container =
       byId("selectedAdditionalServices");
 
@@ -962,14 +850,12 @@ function initializeCalendar() {
 
     container.replaceChildren();
 
-    extraServices.forEach((item, index) => {
+    additionalServices.forEach((item, index) => {
       const row = document.createElement("div");
 
-      row.className =
-        "selected-additional-service";
+      row.className = "selected-additional-service";
 
-      const label =
-        document.createElement("span");
+      const label = document.createElement("span");
 
       label.textContent = [
         item.service,
@@ -977,22 +863,19 @@ function initializeCalendar() {
         item.design
       ].filter(Boolean).join(" • ");
 
-      const remove =
-        document.createElement("button");
+      const remove = document.createElement("button");
 
       remove.type = "button";
-
       remove.textContent = "×";
-
       remove.setAttribute(
         "aria-label",
         `Remove ${item.service}`
       );
 
       remove.addEventListener("click", () => {
-        extraServices.splice(index, 1);
+        additionalServices.splice(index, 1);
 
-        renderExtraServices();
+        renderAdditionalServices();
 
         if (chosenDate) {
           renderAvailableTimes(
@@ -1008,47 +891,36 @@ function initializeCalendar() {
     });
   }
 
-
   window.openAdditionalServicePopup = function () {
-    const popup =
-      byId("additionalServicePopup");
+    const popup = byId("additionalServicePopup");
 
     if (popup) {
       popup.style.display = "flex";
     }
   };
 
-
   window.closeAdditionalServicePopup = function () {
-    const popup =
-      byId("additionalServicePopup");
+    const popup = byId("additionalServicePopup");
 
     if (popup) {
       popup.style.display = "none";
     }
   };
 
-
   window.saveAdditionalServiceOptions = function () {
-    const service =
-      valueOf("additionalServiceType");
+    const service = getValue("additionalServiceType");
 
     if (!service) {
-      showMessage(
-        "Please select an additional service."
-      );
-
+      showMessage("Please select an additional service.");
       return;
     }
 
-    extraServices.push({
+    additionalServices.push({
       service,
 
-      polish:
-        valueOf("additionalPolishSelect"),
+      polish: getValue("additionalPolishSelect"),
 
-      design:
-        valueOf("additionalDesignSelect")
+      design: getValue("additionalDesignSelect")
     });
 
     [
@@ -1061,7 +933,7 @@ function initializeCalendar() {
       }
     });
 
-    renderExtraServices();
+    renderAdditionalServices();
 
     window.closeAdditionalServicePopup();
 
@@ -1096,22 +968,17 @@ function initializeCalendar() {
 
     if (!db) {
       showMessage(
-        "Booking system is not connected. Please refresh the page."
+        "Booking system is not connected. Please refresh."
       );
-
       return;
     }
 
-    const name = valueOf("clientName");
+    const name = getClientName();
+    const phone = getClientPhone();
 
-    const phone = valueOf("clientPhone");
-
-    const service = valueOf("serviceSelect");
-
-    const polish = valueOf("polishSelect");
-
-    const design = valueOf("designSelect");
-
+    const service = getValue("serviceSelect");
+    const polish = getValue("polishSelect");
+    const design = getValue("designSelect");
 
     if (!name) {
       showMessage("Please enter your name.");
@@ -1140,17 +1007,15 @@ function initializeCalendar() {
 
     if (!chosenDate || !chosenTime) {
       showMessage(
-        "Please choose an appointment date and time."
+        "Please select an appointment date and time."
       );
-
       return;
     }
 
-    if (isPast(chosenDate, chosenTime)) {
+    if (isPastTime(chosenDate, chosenTime)) {
       showMessage(
         "That appointment time has already passed."
       );
-
       return;
     }
 
@@ -1168,109 +1033,87 @@ function initializeCalendar() {
         );
 
         window.location.href = "login.html";
-
         return;
       }
 
-      // Refresh availability immediately before booking.
       await loadAvailability();
 
       if (isDateUnavailable(chosenDate)) {
         showMessage(
           "This date is unavailable. Please choose another date."
         );
-
         return;
       }
 
-      const start =
-        toMinutes(chosenTime);
+      const start = timeToMinutes(chosenTime);
 
-      const hours =
-        appointmentHours();
+      const durationHours =
+        getAppointmentDurationHours();
 
       const durationMinutes =
-        Math.ceil(hours * 60 / SLOT_MINUTES) *
-        SLOT_MINUTES;
+        Math.ceil(
+          durationHours * 60 / SLOT_LENGTH
+        ) * SLOT_LENGTH;
 
-      const end =
-        start + durationMinutes;
-
+      const end = start + durationMinutes;
 
       if (!isAllowedStart(chosenDate, start)) {
         showMessage(
           "That start time is not available on this day."
         );
-
         return;
       }
 
-
-      if (end > CLOSE_MINUTES) {
+      if (end > CLOSE_TIME) {
         showMessage(
-          "This appointment would end after closing. Please choose an earlier time."
+          "This appointment would end after closing. Choose an earlier time."
         );
-
         return;
       }
-
 
       if (
-        isStartSlotBlockedByDB(
-          chosenDate,
-          start
-        ) ||
-        dateSpecificBlockOverlaps(
+        isDateBlockOverlapping(
           chosenDate,
           start,
           end
         )
       ) {
-        await renderAvailableTimes(
-          chosenDate
-        );
+        await renderAvailableTimes(chosenDate);
 
         showMessage(
           "That time overlaps a blocked period. Please choose another time."
         );
-
         return;
       }
 
+      const bookedByDate =
+        await getBookedAppointments();
 
-      const booked =
-        await getBookedByDate();
+      const bookedSet = new Set(
+        bookedByDate[chosenDate] || []
+      );
 
-      const occupied =
-        appointmentSlotTimes(
+      const occupiedMinutes =
+        getOccupiedSlotMinutes(
           chosenTime,
-          hours
+          durationHours
         );
-
-      const alreadyBooked =
-        new Set(booked[chosenDate] || []);
-
 
       if (
-        occupied.some(
-          minute => alreadyBooked.has(minute)
+        occupiedMinutes.some(
+          minute => bookedSet.has(minute)
         )
       ) {
-        await renderAvailableTimes(
-          chosenDate
-        );
+        await renderAvailableTimes(chosenDate);
 
         showMessage(
-          "That appointment time was just booked. Please choose another time."
+          "That time was just booked. Please choose another time."
         );
-
         return;
       }
 
-
       const blockedTimes =
-        occupied.map(toDisplayTime);
-
+        occupiedMinutes.map(minutesToTime);
 
       const appointment = {
         user_id: user.id,
@@ -1293,7 +1136,7 @@ function initializeCalendar() {
 
         design,
 
-        additional_services: extraServices,
+        additional_services: additionalServices,
 
         notes: "",
 
@@ -1301,7 +1144,6 @@ function initializeCalendar() {
 
         created_at: new Date().toISOString()
       };
-
 
       const { error } = await db
         .from("appointments")
@@ -1311,22 +1153,15 @@ function initializeCalendar() {
         throw error;
       }
 
+      const successPopup = byId("bookingPopup");
 
-      const confirmation =
-        byId("bookingPopup");
-
-      if (confirmation) {
-        confirmation.style.display = "flex";
+      if (successPopup) {
+        successPopup.style.display = "flex";
       } else {
-        showMessage(
-          "Your appointment has been booked!"
-        );
+        showMessage("Your appointment has been booked!");
       }
 
-
       [
-        "clientName",
-        "clientPhone",
         "serviceSelect",
         "polishSelect",
         "designSelect",
@@ -1337,30 +1172,29 @@ function initializeCalendar() {
         }
       });
 
+      const nameInput = getNameInput();
+      const phoneInput = getPhoneInput();
+
+      if (nameInput) nameInput.value = "";
+      if (phoneInput) phoneInput.value = "";
 
       chosenDate = "";
-
       chosenTime = "";
+      additionalServices = [];
 
-      extraServices = [];
-
-      renderExtraServices();
+      renderAdditionalServices();
 
       if (datePicker) {
         datePicker.clear();
       }
 
-      if (timeContainer) {
-        timeContainer.replaceChildren();
+      if (timeSlotsContainer) {
+        timeSlotsContainer.replaceChildren();
       }
 
-      const summary =
-        byId("selectedAppointmentSummary");
-
-      if (summary) {
-        summary.textContent =
-          "No date or time selected.";
-      }
+      setStatus(
+        "Select an available date to see appointment times."
+      );
 
       window.closeAvailabilityPopup();
 
@@ -1382,7 +1216,7 @@ function initializeCalendar() {
 
 
   /* =========================================================
-     21. PRESERVE DATE AND TIME WHEN FORM CHANGES
+     21. FORM FIELD EVENTS
   ========================================================= */
 
   function bindBookingFields() {
@@ -1395,15 +1229,15 @@ function initializeCalendar() {
 
       if (!element) return;
 
-      if (
-        element.dataset.cleanBookingBound === "true"
-      ) {
+      if (element.dataset.bookingBound === "true") {
         return;
       }
 
-      element.dataset.cleanBookingBound = "true";
+      element.dataset.bookingBound = "true";
 
       element.addEventListener("change", () => {
+        // Keep the selected date and time when the
+        // customer changes polish or design.
         if (chosenDate) {
           renderAvailableTimes(
             chosenDate,
@@ -1420,44 +1254,37 @@ function initializeCalendar() {
   ========================================================= */
 
   window.toggleMenu = function () {
-    const nav =
-      document.querySelector("nav");
+    const nav = document.querySelector("nav");
 
     const menuButton =
       document.querySelector(".mobile-menu-btn");
 
     if (!nav) return;
 
-    const open =
+    const isOpen =
       nav.classList.toggle("mobile-open");
 
     document.body.classList.toggle(
       "menu-open",
-      open
+      isOpen
     );
 
     if (menuButton) {
       menuButton.textContent =
-        open ? "✕" : "☰";
+        isOpen ? "✕" : "☰";
 
       menuButton.setAttribute(
         "aria-expanded",
-        String(open)
+        String(isOpen)
       );
     }
   };
 
-
   function bindMobileNavigation() {
-    const nav =
-      document.querySelector("nav");
+    const nav = document.querySelector("nav");
 
     const menuButton =
       document.querySelector(".mobile-menu-btn");
-
-    const scrollArrow =
-      byId("scrollArrow");
-
 
     if (menuButton) {
       menuButton.setAttribute(
@@ -1466,23 +1293,18 @@ function initializeCalendar() {
       );
     }
 
-
     document.querySelectorAll("nav a")
       .forEach(link => {
-        if (
-          link.dataset.cleanNavBound === "true"
-        ) {
+        if (link.dataset.bookingNavBound === "true") {
           return;
         }
 
-        link.dataset.cleanNavBound = "true";
+        link.dataset.bookingNavBound = "true";
 
         link.addEventListener("click", () => {
           nav?.classList.remove("mobile-open");
 
-          document.body.classList.remove(
-            "menu-open"
-          );
+          document.body.classList.remove("menu-open");
 
           if (menuButton) {
             menuButton.textContent = "☰";
@@ -1494,56 +1316,52 @@ function initializeCalendar() {
           }
         });
       });
-
-
-    if (
-      scrollArrow &&
-      scrollArrow.dataset.cleanNavBound !== "true"
-    ) {
-      scrollArrow.dataset.cleanNavBound = "true";
-
-      scrollArrow.addEventListener("click", () => {
-        document.body.classList.remove(
-          "lock-scroll"
-        );
-      });
-    }
   }
 
 
   /* =========================================================
-     23. INITIALIZE BOOKING SYSTEM
+     23. INITIALIZE
   ========================================================= */
 
   async function startBookingSystem() {
-    timeContainer =
-      byId("timeSlots");
+    timeSlotsContainer = byId("timeSlots");
 
-    // Initialize calendar first.
-    // A database error must not prevent the calendar
-    // from being created.
+    // Connect Supabase first.
+    connectSupabase();
+
+    // Create the calendar even if Supabase fails.
     initializeCalendar();
 
     bindBookingFields();
-
     bindMobileNavigation();
-
-    renderExtraServices();
-
-    connectSupabase();
-
+    renderAdditionalServices();
 
     if (!db) {
       setStatus(
         "Booking connection is unavailable. Please refresh the page."
       );
-
       return;
     }
 
-
     try {
       await loadAvailability();
+
+      // Refresh calendar after database availability loads.
+      // This updates disabled dates without destroying
+      // or recreating the Flatpickr instance.
+      if (datePicker) {
+        datePicker.set(
+          "disable",
+          [
+            function (date) {
+              return isDateUnavailable(
+                getLocalDateString(date)
+              );
+            }
+          ]
+        );
+      }
+
       setStatus(
         "Select an available date to see appointment times."
       );
@@ -1559,16 +1377,14 @@ function initializeCalendar() {
       );
 
       setStatus(
-        "Availability could not be loaded. Please refresh the page."
+        "Availability settings could not be loaded. Please refresh."
       );
-
-      // Calendar remains initialized.
     }
   }
 
 
   /* =========================================================
-     24. PAGE READY
+     24. START WHEN PAGE IS READY
   ========================================================= */
 
   if (document.readyState === "loading") {
@@ -1582,54 +1398,3 @@ function initializeCalendar() {
   }
 
 })();
-
-
-/* =========================================================
-   INITIALIZE FLATPICKR CALENDAR
-========================================================= */
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const dateInput = document.getElementById("appointmentDate");
-
-    if (!dateInput) {
-        console.error("appointmentDate input is missing.");
-        return;
-    }
-
-    if (typeof flatpickr !== "function") {
-        console.error("Flatpickr library did not load.");
-        return;
-    }
-
-    // Destroy an existing calendar if one already exists.
-    if (dateInput._flatpickr) {
-        dateInput._flatpickr.destroy();
-    }
-
-    datePicker = flatpickr(dateInput, {
-        dateFormat: "Y-m-d",
-        minDate: "today",
-        disableMobile: true,
-
-        // Calendar opens when the date field is clicked.
-        inline: false,
-
-        onChange: function (selectedDates, dateString) {
-
-            selectedDate = dateString;
-            selectedTime = "";
-
-            console.log("Selected date:", selectedDate);
-
-            // Update appointment times if the time-rendering
-            // function exists in the rest of your booking code.
-            if (typeof renderAvailableTimes === "function") {
-                renderAvailableTimes(dateString);
-            }
-        }
-    });
-
-    console.log("Calendar initialized successfully.");
-});
-
