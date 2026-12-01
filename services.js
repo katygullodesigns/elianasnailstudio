@@ -857,26 +857,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
   // Make sure the availability button has a working click handler,
   // even if the HTML inline onclick is removed.
-  const availabilityButton =
-    getElement("checkAvailableDatesButton");
 
-  if (availabilityButton) {
-    availabilityButton.addEventListener("click", function(event) {
-      event.preventDefault();
-      window.openAvailabilityPopup();
-    });
-  } else {
-    console.error("Check Available Dates button was not found.");
-  }
-
-  // Prevent form submission from refreshing the page.
-  const bookingForm = getElement("bookingForm");
-
-  if (bookingForm) {
-    bookingForm.addEventListener("submit", function(event) {
-      event.preventDefault();
-    });
-  }
 
   console.log("Booking system initialization complete.");
 });
