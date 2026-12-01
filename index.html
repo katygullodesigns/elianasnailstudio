@@ -45,10 +45,7 @@
   <a href="index.html">Home</a>
   <a href="services.html">Services</a>
   <a href="portfolio.html">Portfolio</a>
-  <a href="login.html" class="mobile-login">Login</a>
 </nav>
-
-<a href="login.html" class="login-btn">Login</a>
 
 <a href="#intro-bio" class="scroll-arrow" id="scrollArrow">↓</a>
 
@@ -121,67 +118,6 @@
   </div>
 
 
-  <!-- BOOKING FORM -->
-  <div class="booking-form">
-    <h2>Book</h2>
-    <input
-      type="text"
-      id="clientName"
-      placeholder="Name">
-    <input
-      type="tel"
-      id="clientPhone"
-      placeholder="Phone">
-    <input
-      type="text"
-      id="appointmentDate"
-      placeholder="Select Date">
-
-    <div id="timeSlots" class="time-slots"></div>
-
-
-    <!-- MAIN SERVICE -->
-    <select id="serviceSelect">
-      <option value="">Service</option>
-      <option value="Manicure">Manicure</option>
-      <option value="Pedicure">Pedicure</option>
-    </select>
-
-
-    <!-- MAIN POLISH -->
-    <select id="polishSelect">
-      <option value="">Polish</option>
-      <option value="Gel">Gel</option>
-      <option value="Acrylic">Acrylic</option>
-    </select>
-
-
-    <!-- MAIN DESIGN -->
-    <select id="designSelect">
-      <option value="">Design</option>
-      <option value="Basic">Basic</option>
-      <option value="Minimal Design">Minimal Design</option>
-      <option value="Max Design">Max Design</option>
-    </select>
-
-
-    <!-- ADDITIONAL SERVICES -->
-    <div class="additional-services-section">
-
-      <button
-        type="button"
-        class="additional-service-btn"
-        onclick="openAdditionalServicePopup()">
-        + Add Additional Service
-      </button>
-      <div
-        id="selectedAdditionalServices"
-        class="selected-additional-services"
-      ></div>
-    </div>
-
-
-    <!-- BOOK APPOINTMENT -->
     <button
   type="button"
   onclick="window.open('https://koalendar.com/e/book-a-nail-appointment', '_blank')">
