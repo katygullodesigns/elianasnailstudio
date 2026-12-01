@@ -18,19 +18,101 @@
 
   <link rel="stylesheet" href="styles.css">
 
-  <!-- Flatpickr calendar styling -->
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
   >
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
 
   <link
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Pinyon+Script&display=swap"
     rel="stylesheet"
   >
+
+  <style>
+    /* Available dates popup */
+    #availabilityPopup {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    #availabilityPopup.is-open {
+      display: flex;
+    }
+
+    #availabilityPopup .availability-popup-box {
+      position: relative;
+      background: #fff;
+      color: #222;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 30px 24px;
+      border-radius: 12px;
+      box-sizing: border-box;
+    }
+
+    #availabilityPopup .popup-close {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      border: none;
+      background: transparent;
+      font-size: 30px;
+      cursor: pointer;
+    }
+
+    #availabilityPopup h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    #availabilityPopup .flatpickr-calendar {
+      width: 100%;
+      max-width: 100%;
+      box-shadow: none;
+      margin: 15px auto;
+    }
+
+    #availabilityPopup .flatpickr-innerContainer,
+    #availabilityPopup .flatpickr-rContainer,
+    #availabilityPopup .flatpickr-days {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    #availabilityPopup .flatpickr-day {
+      max-width: 14.2857%;
+    }
+
+    #availabilityPopup .time-slots {
+      margin-top: 20px;
+    }
+
+    #selectedAppointmentSummary {
+      margin-top: 15px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 480px) {
+      #availabilityPopup {
+        padding: 10px;
+      }
+
+      #availabilityPopup .availability-popup-box {
+        padding: 28px 15px 20px;
+      }
+    }
+  </style>
 </head>
 
 <body class="home-page">
@@ -39,7 +121,6 @@
 
   <!-- HEADER -->
   <header>
-
     <div class="logo-container">
       <img src="images/Elianalogo.svg" alt="Eliana Logo" id="logohead">
       <img src="images/sparkle.svg" alt="Sparkle" id="logohead2">
@@ -57,16 +138,13 @@
     <a href="login.html" class="login-btn">Login</a>
 
     <a href="#intro-bio" class="scroll-arrow" id="scrollArrow">↓</a>
-
   </header>
 
   <!-- ABOUT -->
   <section id="intro-bio" class="intro-bio">
-
     <h2>About Me</h2>
 
     <div class="bio-layout">
-
       <div class="box">
         <img src="images/eliana.JPG" alt="Picture of Eliana">
       </div>
@@ -81,21 +159,17 @@
         through the beauty of your nails. Always appreciating the support and love
         from clients like you!
       </p>
-
     </div>
-
   </section>
 
   <!-- PORTFOLIO -->
   <section id="portfolio" class="portfolio">
-
     <h2>
       Portfolio
       <a href="portfolio.html" class="portfolio-arrow">→</a>
     </h2>
 
     <div class="grid-in">
-
       <div class="box">
         <img src="images/nail1.png" alt="Nail design 1">
       </div>
@@ -111,14 +185,11 @@
       <div class="box">
         <img src="images/nail4.png" alt="Nail design 4">
       </div>
-
     </div>
-
   </section>
 
   <!-- BOOKING -->
   <section id="book" class="booking">
-
     <div class="booking-layout">
 
       <!-- WORK IMAGE -->
@@ -129,61 +200,50 @@
       <!-- BOOKING FORM -->
       <div class="booking-form">
 
-        <h2>Book</h2>
+        <h2>Book an Appointment</h2>
 
+        <!-- CUSTOMER NAME -->
+        <label for="clientName">Name</label>
         <input
           type="text"
           id="clientName"
           name="clientName"
-          placeholder="Name"
+          placeholder="Your name"
           autocomplete="name"
+          required
         >
 
+        <!-- CUSTOMER PHONE -->
+        <label for="clientPhone">Phone Number</label>
         <input
           type="tel"
           id="clientPhone"
           name="clientPhone"
-          placeholder="Phone"
+          placeholder="Your phone number"
           autocomplete="tel"
+          required
         >
 
-        <!-- CALENDAR -->
-        <div id="bookingCalendarSection">
-
-          <h3>Select an Appointment Date</h3>
-
-          <div id="calendarContainer">
-            <input
-              type="text"
-              id="appointmentDate"
-              name="appointmentDate"
-              placeholder="Select Date"
-              readonly
-            >
-          </div>
-
-        </div>
-
-        <!-- AVAILABLE TIME SLOTS -->
-        <div id="timeSlots" class="time-slots"></div>
-
         <!-- MAIN SERVICE -->
-        <select id="serviceSelect" name="service">
-          <option value="">Service</option>
+        <label for="serviceSelect">Service</label>
+        <select id="serviceSelect" name="service" required>
+          <option value="">Select Service</option>
           <option value="Manicure">Manicure</option>
           <option value="Pedicure">Pedicure</option>
         </select>
 
         <!-- MAIN POLISH -->
-        <select id="polishSelect" name="polish">
-          <option value="">Polish</option>
+        <label for="polishSelect">Polish Type</label>
+        <select id="polishSelect" name="polish" required>
+          <option value="">Select Polish</option>
           <option value="Gel">Gel</option>
           <option value="Acrylic">Acrylic</option>
         </select>
 
         <!-- MAIN DESIGN -->
-        <select id="designSelect" name="design">
-          <option value="">Design</option>
+        <label for="designSelect">Design</label>
+        <select id="designSelect" name="design" required>
+          <option value="">Select Design</option>
           <option value="Basic">Basic</option>
           <option value="Minimal Design">Minimal Design</option>
           <option value="Max Design">Max Design</option>
@@ -191,7 +251,6 @@
 
         <!-- ADDITIONAL SERVICES -->
         <div class="additional-services-section">
-
           <button
             type="button"
             class="additional-service-btn"
@@ -204,8 +263,21 @@
             id="selectedAdditionalServices"
             class="selected-additional-services"
           ></div>
-
         </div>
+
+        <!-- OPEN AVAILABLE DATES POPUP -->
+        <button
+          type="button"
+          id="checkAvailableDatesButton"
+          onclick="openAvailabilityPopup()"
+        >
+          Check Available Dates
+        </button>
+
+        <!-- SELECTED DATE AND TIME DISPLAY -->
+        <p id="selectedAppointmentSummary" aria-live="polite">
+          No date or time selected.
+        </p>
 
         <!-- BOOK APPOINTMENT -->
         <button
@@ -219,29 +291,70 @@
         <p id="message" role="status"></p>
 
       </div>
+    </div>
 
+    <!-- AVAILABLE DATES POPUP -->
+    <div
+      id="availabilityPopup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="availabilityPopupTitle"
+    >
+      <div class="availability-popup-box">
+
+        <button
+          type="button"
+          class="popup-close"
+          onclick="closeAvailabilityPopup()"
+          aria-label="Close available dates"
+        >
+          ×
+        </button>
+
+        <h2 id="availabilityPopupTitle">Available Dates</h2>
+
+        <p>Select an available date, then choose an appointment time.</p>
+
+        <!-- FLATPICKR CALENDAR -->
+        <div id="calendarContainer">
+          <input
+            type="text"
+            id="appointmentDate"
+            name="appointmentDate"
+            placeholder="Choose a date"
+            readonly
+            autocomplete="off"
+          >
+        </div>
+
+        <!-- AVAILABLE TIME SLOTS -->
+        <div id="timeSlots" class="time-slots"></div>
+
+        <button
+          type="button"
+          id="confirmDateTimeButton"
+          onclick="confirmSelectedDateTime()"
+        >
+          Confirm Date and Time
+        </button>
+
+      </div>
     </div>
 
     <!-- BOOKING SUCCESS POPUP -->
     <div id="bookingPopup" class="popup">
-
       <div class="popup-box">
-
         <h2>Appointment Booked!</h2>
-
         <p>Your appointment has been successfully scheduled.</p>
 
         <button type="button" onclick="closePopup()">
           OK
         </button>
-
       </div>
-
     </div>
 
     <!-- ADDITIONAL SERVICE POPUP -->
     <div id="additionalServicePopup" class="popup">
-
       <div class="popup-box additional-service-box">
 
         <button
@@ -255,18 +368,14 @@
 
         <h2>Add Additional Service</h2>
 
-        <!-- ADDITIONAL SERVICE -->
         <label for="additionalServiceType">Service</label>
-
         <select id="additionalServiceType">
           <option value="">Select Service</option>
           <option value="Manicure">Manicure</option>
           <option value="Pedicure">Pedicure</option>
         </select>
 
-        <!-- ADDITIONAL POLISH -->
         <label for="additionalPolishSelect">Polish Type</label>
-
         <select id="additionalPolishSelect">
           <option value="">Select Polish</option>
           <option value="Regular">Regular</option>
@@ -275,9 +384,7 @@
           <option value="Acrylic">Acrylic</option>
         </select>
 
-        <!-- ADDITIONAL DESIGN -->
         <label for="additionalDesignSelect">Design</label>
-
         <select id="additionalDesignSelect">
           <option value="">Select Design</option>
           <option value="Basic">Basic</option>
@@ -285,9 +392,7 @@
           <option value="Max Design">Max Design</option>
         </select>
 
-        <!-- POPUP BUTTONS -->
         <div class="additional-service-buttons">
-
           <button
             type="button"
             onclick="closeAdditionalServicePopup()"
@@ -301,18 +406,15 @@
           >
             Add Service
           </button>
-
         </div>
 
       </div>
-
     </div>
 
   </section>
 
   <!-- FOOTER -->
   <footer>
-
     <p>
       Contact me at (224) 304-4696<br>
       or visit my Instagram
@@ -329,62 +431,14 @@
     <p class="credit">
       Website created and published by Katy Gullo Designs
     </p>
-
   </footer>
 
   <!-- LOAD LIBRARIES ONCE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
-  <!-- YOUR BOOKING JAVASCRIPT -->
+  <!-- BOOKING JAVASCRIPT -->
   <script src="booking.js"></script>
-
-  <!-- CALENDAR INITIALIZATION -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-      const dateInput = document.getElementById("appointmentDate");
-
-      if (!dateInput) {
-        console.error("Calendar error: appointmentDate input not found.");
-        return;
-      }
-
-      if (typeof flatpickr === "undefined") {
-        console.error("Calendar error: Flatpickr did not load.");
-        return;
-      }
-
-      // Destroy an old calendar instance if one exists
-      if (dateInput._flatpickr) {
-        dateInput._flatpickr.destroy();
-      }
-
-      // Initialize the calendar directly in the booking form
-      flatpickr(dateInput, {
-        inline: true,
-        dateFormat: "Y-m-d",
-        minDate: "today",
-        disableMobile: true,
-
-        onChange: function (selectedDates, dateString) {
-
-          window.selectedAppointmentDate = dateString;
-
-          console.log("Selected appointment date:", dateString);
-
-          // Trigger the change event for booking.js
-          dateInput.dispatchEvent(
-            new Event("change", { bubbles: true })
-          );
-
-        }
-      });
-
-      console.log("Calendar initialized.");
-
-    });
-  </script>
 
 </body>
 </html>
