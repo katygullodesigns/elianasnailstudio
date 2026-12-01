@@ -891,9 +891,6 @@ function initializeCalendar() {
 
     document.body.classList.add("lock-scroll");
 
-    if (datePicker) {
-      datePicker.redraw();
-
       if (chosenDate) {
         datePicker.setDate(
           chosenDate,
