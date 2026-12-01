@@ -827,11 +827,9 @@ function initializeCalendar() {
     minDate: "today",
     disableMobile: true,
 
-    // Display the calendar directly beneath the input.
-    inline: true,
-
-    // Do not append to calendarContainer.
-    // That element does not exist in your HTML.
+    inline: false,
+    static: false,
+    position: "below",
 
     disable: [
       function(date) {
